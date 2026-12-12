@@ -52,8 +52,8 @@
   ]
 }
 </script>
-<meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="styles.css?v=0.3.4-horizon">
+<meta name="theme-color" content="#151517">
+<link rel="stylesheet" href="styles.css?v=0.3.4-loop">
 <script>document.documentElement.classList.add('js');</script>
 </head>
 <body>
@@ -66,34 +66,83 @@
       <span>SlideScroll</span>
     </a>
     <nav class="nav__links" aria-label="Main">
-      <a href="#demo">How it works</a>
-      <a href="#video">Demo</a>
+      <a href="#demo">Playground</a>
+      <a href="#video">Watch demo</a>
       <a href="#keys">Shortcuts</a>
-<a href="#questions">FAQ</a>
+      <a href="#questions">FAQ</a>
       <a href="https://github.com/majnioui/SlideScroll">GitHub ↗</a>
-      <a class="btn btn--primary btn--small" href="#install">Download</a>
+      <button class="index-toggle" popovertarget="index">Index</button>
+      <div class="index-menu" id="index" popover>
+        <a href="#top">Home</a>
+        <a href="#demo">Playground</a>
+        <a href="#video">Watch demo</a>
+        <a href="#keys">Shortcuts</a>
+        <a href="#settings">Settings</a>
+        <a href="#needs">Requirements</a>
+        <a href="#questions">FAQ</a>
+        <a href="#install">Install</a>
+      </div>
+      <a class="btn btn--small" href="#install">Install ↓</a>
     </nav>
   </div>
 </header>
+<main id="main" aria-label="SlideScroll workspace">
+  <section class="section keys before" id="keys" aria-labelledby="keys-head">
+    <a class="spine" href="#keys" tabindex="-1" aria-hidden="true"><span>01</span> Shortcuts</a>
+    <div class="paper">
 
-<main id="main">
-
-  <section class="hero" id="top">
     <div class="container">
-      <div class="hero__text">
-        <h1>Your windows,<br><span>on an endless strip.</span></h1>
-        <p class="lead">SlideScroll lines up your Mac windows side by side. Swipe between them without resizing a thing.</p>
-        <div class="get">
+      <div class="section__head">
+        <h2 id="keys-head">Every move has a key.</h2>
+        <p class="lead">These are the defaults, and you can change any of them. Four-finger swipes scroll the strip too.</p>
+      </div>
+      <table class="keys__table">
+        <thead><tr><th scope="col">Action</th><th scope="col">Keys</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Focus left or right</th><td><kbd>⌃⌥H</kbd> <kbd>⌃⌥L</kbd></td></tr>
+          <tr><th scope="row">Move the column</th><td><kbd>⌃⌥⇧H</kbd> <kbd>⌃⌥⇧L</kbd></td></tr>
+          <tr><th scope="row">Cycle its width</th><td><kbd>⌃⌥R</kbd></td></tr>
+          <tr><th scope="row">Full width and back</th><td><kbd>⌃⌥F</kbd></td></tr>
+          <tr><th scope="row">Stack into a neighbour</th><td><kbd>⌃⌥[</kbd> <kbd>⌃⌥]</kbd></td></tr>
+          <tr><th scope="row">Pin to an edge</th><td><kbd>⌃⌥P</kbd></td></tr>
+<tr><th scope="row">Jump back to the last window</th><td><kbd>⌃⌥⇥</kbd></td></tr>
+<tr><th scope="row">Undo a layout change</th><td><kbd>⌃⌥Z</kbd></td></tr>
+        </tbody>
+      </table>
+    </div>
+      </div>
+  </section>
+<section class="hero active" id="top" aria-label="SlideScroll">
+    <a class="spine" href="#top" tabindex="-1" aria-hidden="true"><span>02</span> Home</a>
+    <div class="paper">
+
+  <div class="poster">
+    <div class="imprint"><span>✳ &nbsp;Scrolling window manager</span><span>macOS 13+ &nbsp; / &nbsp; Apple silicon</span></div>
+    <h1>SlideScroll</h1>
+    <div class="sculpture">
+      <img src="assets/loop.webp" fetchpriority="high" alt="" draggable="false">
+    </div>
+    <div class="pitch">
+      <p>One endless strip of windows.<br>Swipe without resizing a thing.</p>
+      <div class="action">
           <a class="btn btn--primary" href="https://github.com/majnioui/SlideScroll/releases/download/v0.3.4/SlideScroll-0.3.4.dmg" data-dmg>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
             Download for Mac
           </a>
-          <a class="btn watch" href="#video"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M3 2Q3 0 5 1L15 7Q16 8 15 9L5 15Q3 16 3 14Z"/></svg>Watch demo</a>
-        </div>
-        <p class="hero__meta">Free &amp; open source &nbsp;·&nbsp; macOS 13+ &nbsp;·&nbsp; Apple silicon</p>
+        <span>Free &amp; open source</span>
       </div>
+    </div>
+  </div>
+    </div>
+  </section>
+<section id="demo" class="playground" aria-label="Playground">
+    <a class="spine" href="#demo" tabindex="-1" aria-hidden="true"><span>03</span> Playground</a>
+    <div class="paper">
 
-      <figure class="demo" id="demo" aria-labelledby="demo-note">
+  <div class="container">
+    <h2>Try the strip.</h2>
+    <p>Click a window, swipe, or use the controls below.</p>
+      <figure class="demo" aria-labelledby="demo-note">
         <div class="desk">
         <div class="menubar" aria-hidden="true">
           <span class="menubar__app" data-menu-app>Terminal</span><span>File</span><span>Edit</span><span>View</span><span>Window</span>
@@ -184,9 +233,12 @@
         </figcaption>
       </figure>
     </div>
+      </div>
   </section>
-
   <section class="section video" id="video" aria-labelledby="video-head">
+    <a class="spine" href="#video" tabindex="-1" aria-hidden="true"><span>04</span> Film</a>
+    <div class="paper">
+
     <div class="container">
       <div class="section__head">
         <h2 id="video-head">See it on a real Mac.</h2>
@@ -200,9 +252,12 @@
       </figure>
       <p class="video__note">40 seconds. Plays from YouTube once you press play.</p>
     </div>
+      </div>
   </section>
+  <section class="settings" id="settings" aria-labelledby="settings-head">
+    <a class="spine" href="#settings" tabindex="-1" aria-hidden="true"><span>05</span> Settings</a>
+    <div class="paper">
 
-  <section class="section section--mist settings" aria-labelledby="settings-head">
     <div class="container">
       <div class="section__head">
         <h2 id="settings-head">Set up in one window.</h2>
@@ -233,31 +288,12 @@
         </div>
       </div>
     </div>
-  </section>
-
-  <section class="section keys" id="keys" aria-labelledby="keys-head">
-    <div class="container">
-      <div class="section__head">
-        <h2 id="keys-head">Every move has a key.</h2>
-        <p class="lead">These are the defaults, and you can change any of them. Four-finger swipes scroll the strip too.</p>
       </div>
-      <table class="keys__table">
-        <thead><tr><th scope="col">Action</th><th scope="col">Keys</th></tr></thead>
-        <tbody>
-          <tr><th scope="row">Focus left or right</th><td><kbd>⌃⌥H</kbd> <kbd>⌃⌥L</kbd></td></tr>
-          <tr><th scope="row">Move the column</th><td><kbd>⌃⌥⇧H</kbd> <kbd>⌃⌥⇧L</kbd></td></tr>
-          <tr><th scope="row">Cycle its width</th><td><kbd>⌃⌥R</kbd></td></tr>
-          <tr><th scope="row">Full width and back</th><td><kbd>⌃⌥F</kbd></td></tr>
-          <tr><th scope="row">Stack into a neighbour</th><td><kbd>⌃⌥[</kbd> <kbd>⌃⌥]</kbd></td></tr>
-          <tr><th scope="row">Pin to an edge</th><td><kbd>⌃⌥P</kbd></td></tr>
-<tr><th scope="row">Jump back to the last window</th><td><kbd>⌃⌥⇥</kbd></td></tr>
-<tr><th scope="row">Undo a layout change</th><td><kbd>⌃⌥Z</kbd></td></tr>
-        </tbody>
-      </table>
-    </div>
   </section>
+  <section id="needs" class="needs" aria-labelledby="needs-head">
+    <a class="spine" href="#needs" tabindex="-1" aria-hidden="true"><span>06</span> Requirements</a>
+    <div class="paper">
 
-  <section class="section section--mist needs" aria-labelledby="needs-head">
     <div class="container">
       <div class="section__head">
         <h2 id="needs-head">What it asks of your Mac.</h2>
@@ -269,9 +305,12 @@
         <div><dt>Nothing else</dt><dd>Free and MIT licensed. No account. The only network access is an update check, which you can turn off.</dd></div>
       </dl>
     </div>
+      </div>
   </section>
-
   <section class="section faq" id="questions" aria-labelledby="faq-head">
+    <a class="spine" href="#questions" tabindex="-1" aria-hidden="true"><span>07</span> FAQ</a>
+    <div class="paper">
+
 <div class="container">
 <div class="section__head">
 <h2 id="faq-head">Questions.</h2>
@@ -285,9 +324,12 @@
 <div><dt>Does it work with several displays and full-screen apps?</dt><dd>Each display has its own strip, and a shortcut or a drag sends a window to another one. Full-screen apps and other Spaces are left alone, and quitting, pausing or even a crash puts every window back on screen.</dd></div>
 </dl>
 </div>
-</section>
-
+    </div>
+  </section>
 <section class="section close" id="install" aria-labelledby="install-head">
+    <a class="spine" href="#install" tabindex="-1" aria-hidden="true"><span>08</span> Install</a>
+    <div class="paper">
+
     <div class="container close__text">
       <img class="close__icon" src="assets/icon-256.png" width="72" height="72" alt="">
       <h2 id="install-head">Give your windows room.</h2>
@@ -309,11 +351,7 @@
           <a href="https://rankinpublic.xyz/products/slidescroll.majnioui.me" target="_blank" rel="noopener"><img src="https://rankinpublic.xyz/api/badges/badge1.png?site=slidescroll.majnioui.me" alt="Featured on RankInPublic" title="Featured on RankInPublic" width="169" height="54" decoding="async"></a>
         </div>
     </div>
-  </section>
-
-</main>
-
-<footer class="footer">
+  <footer class="footer">
   <div class="container">
     <div class="footer__row">
       <nav class="footer__links" aria-label="Project">
@@ -328,7 +366,28 @@
   </div>
 </footer>
 
-<script src="app.js?v=0.3.4-horizon" defer></script>
+    </div>
+  </section>
+</main>
+<nav class="transport" aria-label="Window navigation">
+  <span class="guide">← → &nbsp; Use arrow keys or swipe</span>
+  <div class="map">
+    <a href="#keys" aria-label="Shortcuts" title="Shortcuts"></a>
+    <a href="#top" aria-label="Home" title="Home"></a>
+    <a href="#demo" aria-label="Playground" title="Playground"></a>
+    <a href="#video" aria-label="Film" title="Film"></a>
+    <a href="#settings" aria-label="Settings" title="Settings"></a>
+    <a href="#needs" aria-label="Requirements" title="Requirements"></a>
+    <a href="#questions" aria-label="FAQ" title="FAQ"></a>
+    <a href="#install" aria-label="Install" title="Install"></a>
+  </div>
+  <div class="paging">
+    <output aria-live="polite">02 / 08</output>
+    <button aria-label="Previous window" data-step="-1">←</button>
+    <button aria-label="Next window" data-step="1">→</button>
+  </div>
+</nav>
+<script src="app.js?v=0.3.4-loop" defer></script>
 <!-- Self-hosted Umami: cookieless, privacy-first analytics -->
 <script defer src="https://pulse.majnioui.me/pulse.js" data-website-id="dbd9b7ac-68c4-42e3-abec-dbf3c5487150"></script>
 </body>

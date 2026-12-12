@@ -46,3 +46,21 @@
   --shadow-window: 0 0 0 0.5px rgb(0 0 0 / 0.14), 0 2px 6px rgb(20 16 80 / 0.08), 0 18px 40px rgb(20 16 80 / 0.16);
   --shadow-window-focus: 0 0 0 0.5px rgb(0 0 0 / 0.18), 0 4px 10px rgb(20 16 80 / 0.12), 0 28px 60px rgb(20 16 80 / 0.28);
 }
+
+:root {
+  --font-poster: "Helvetica Neue", Arial, sans-serif;
+  --shell: #151517;
+  --silver: #bbbabe;
+  --paper: #f5f2ea;
+  --lilac: #d1c5ff;
+  --blue: #4843ef;
+  --acid: #d7fa67;
+  --orange: #ff744c;
+  --pink: #ffb4db;
+  --aqua: #9beadf;
+  --color-ink: #141416;
+  --color-ink-2: #333238;
+  --color-muted: #46454a;
+  --panel: min(76vw, 1550px);
+  --gap: clamp(10px, 1.25vw, 24px);
+}

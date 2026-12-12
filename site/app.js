@@ -160,7 +160,8 @@ document.querySelectorAll('[data-youtube]').forEach((link) => {
     frame.title = 'SlideScroll demo video';
     frame.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
     frame.allowFullscreen = true;
-    link.replaceWith(frame);
+    link.hidden = true;
+    link.after(frame);
   });
 });
 
@@ -197,3 +198,94 @@ fetch('https://api.github.com/repos/majnioui/SlideScroll/releases/latest')
     if (dmg) document.querySelectorAll('[data-dmg]').forEach((a) => (a.href = dmg.browser_download_url));
   })
   .catch(() => {});
+
+// Navigation mirrors the app: each page occupies one column of the strip.
+(() => {
+  const track = document.querySelector('main');
+  const pages = Array.from(track.children);
+  const links = [...document.querySelectorAll('.map a')];
+  const buttons = [...document.querySelectorAll('[data-step]')];
+  const counter = document.querySelector('.paging output');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const indexFromHash = () => pages.findIndex(page => '#' + page.id === location.hash);
+  let current = -1;
+  function select(index) {
+    if (index === current) return;
+    if (pages[current]?.id === 'video') {
+      pages[current].querySelector('iframe')?.remove();
+      pages[current].querySelector('[data-youtube]').hidden = false;
+    }
+    current = index;
+    pages.forEach((page, i) => {
+      page.classList.toggle('active', i === index);
+      page.classList.toggle('before', i < index);
+      page.querySelector('.paper').inert = i !== index;
+      if (i === index) links[i].setAttribute('aria-current','page');
+      else links[i].removeAttribute('aria-current');
+    });
+    buttons[0].disabled = index === 0;
+    buttons[1].disabled = index === pages.length - 1;
+    counter.textContent = [index+1, pages.length].map(n => String(n).padStart(2,'0')).join(' / ');
+  }
+  function go(index, animate = true) {
+    if (!pages[index]) return;
+    const adjacent = Math.abs(current - index) <= 2;
+    select(index);
+    const left = pages[index].offsetLeft - (track.clientWidth - pages[index].offsetWidth) / 2;
+    track.scrollTo({left, behavior: animate && adjacent && !reduced.matches ? 'smooth' : 'instant'});
+  }
+  function restore() {
+    const i = indexFromHash();
+    go(i < 0 ? 1 : i, false);
+  }
+  restore();
+  window.addEventListener('popstate', restore);
+  window.addEventListener('resize', () => go(current, false));
+  function navigate(index) {
+    if (!pages[index]) return;
+    if (indexFromHash() !== index) history.pushState(null, '', '#' + pages[index].id);
+    go(index);
+  }
+  document.querySelectorAll('a[href^="#"]').forEach(link => {
+    const index = pages.findIndex(page => '#' + page.id === link.hash);
+    if (index < 0) return;
+    link.addEventListener('click', event => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+      event.preventDefault();
+      document.querySelector(".index-menu").hidePopover?.();
+      navigate(index);
+    });
+  });
+  buttons.forEach(button => button.addEventListener('click', () => navigate(current + Number(button.dataset.step))));
+  window.addEventListener('keydown', event => {
+    if (event.defaultPrevented || event.altKey || event.metaKey || event.ctrlKey || event.target.closest('[role="tablist"]')) return;
+    if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
+    event.preventDefault();
+    navigate(current + (event.key === 'ArrowRight' ? 1 : -1));
+  });
+  function settle() {
+    const step = pages[1].offsetLeft - pages[0].offsetLeft;
+    const index = Math.round(track.scrollLeft / step);
+    if (pages[index] && current !== index) {
+      select(index);
+      history.replaceState(null, '', '#' + pages[index].id);
+    }
+  }
+  if ('onscrollend' in track) {
+    track.addEventListener('scrollend', settle);
+  } else {
+    let timer;
+    track.addEventListener('scroll', () => {
+      clearTimeout(timer);
+      timer = setTimeout(settle, 160);
+    });
+  }
+  const poster = document.querySelector('.poster');
+  poster.addEventListener('pointermove', event => {
+    if (reduced.matches || event.pointerType !== 'mouse') return;
+    const box = poster.getBoundingClientRect();
+    poster.style.setProperty('--drift', ((event.clientX-box.left)/box.width-.5)*44+'px');
+    poster.style.setProperty('--tilt', ((event.clientY-box.top)/box.height-.5)*9+'deg');
+  });
+  poster.addEventListener('pointerleave', () => poster.removeAttribute('style'));
+})();
