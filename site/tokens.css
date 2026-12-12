@@ -1,4 +1,15 @@
 :root {
+  --font-landscape: Georgia, "Times New Roman", serif;
+  --sky: #c4d6ff;
+  --forest: #1e245e;
+  --glass: #ffffff63;
+  --frost: #ffffffad;
+  --shade: #14174744;
+  --mint: #73edc4;
+  --orchid: #d4adff;
+  --terminal: #19192e;
+  --comment: #adb2d1;
+  --coral: #b4386e;
   color-scheme: light;
   --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 40px; --space-2xl: 64px; --space-3xl: 96px; --space-4xl: 144px;
   --text-xs: 0.75rem; --text-sm: 0.875rem; --text-md: 1.0625rem; --text-lg: 1.25rem; --text-xl: 1.5rem;
@@ -9,20 +20,20 @@
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --dur-micro: 150ms; --dur-short: 240ms; --dur-long: 520ms;
   --container: 1120px; --gutter: 32px; --gap-columns: 32px;
-  --section-gap: 128px;
+  --section-gap: 104px;
   --z-raised: 10; --z-sticky-nav: 300; --z-toast: 500;
 
   --color-canvas: #ffffff;
-  --color-mist: #f5f5f7;
-  --color-ink: #1d1d1f;
-  --color-ink-2: #424245;
-  --color-muted: #6e6e73;
+  --color-mist: #eff1fc;
+  --color-ink: #171a40;
+  --color-ink-2: #30345b;
+  --color-muted: #545879;
   --color-rule: #d2d2d7;
-  --color-accent: #4b3fe0;
+  --color-accent: #4940d9;
   --color-accent-deep: #3a2fc0;
   --color-accent-soft: #eceafd;
   --color-accent-ink: #ffffff;
-  --color-focus: #4b3fe0;
+  --color-focus: #4940d9;
 
   --font-body: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "Segoe UI", Inter, Roboto, sans-serif;
   --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", "Segoe UI", Inter, Roboto, sans-serif;

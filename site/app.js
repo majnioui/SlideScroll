@@ -79,6 +79,9 @@
 
   screen.classList.add('is-live');
   layout();
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => screen.classList.add('is-ready'));
+  });
   new ResizeObserver(layout).observe(screen);
 
   document.querySelectorAll('[data-move]').forEach((b) => b.addEventListener('click', () => focus(focused + Number(b.dataset.move))));
@@ -95,6 +98,20 @@
     else return;
     e.preventDefault();
   });
+  let touchStart;
+  screen.addEventListener('touchstart', (event) => {
+    touchStart = event.touches.length === 1 ? event.touches[0] : null;
+  }, { passive: true });
+  screen.addEventListener('touchend', (event) => {
+    if (!touchStart) return;
+    const end = event.changedTouches[0];
+    const dx = end.clientX - touchStart.clientX;
+    if (Math.abs(dx) > Math.max(36, Math.abs(end.clientY - touchStart.clientY))) {
+      focus(focused + (dx < 0 ? 1 : -1));
+    }
+    touchStart = null;
+  });
+
   wins.forEach((win, i) => win.addEventListener('click', () => focus(i)));
 
   // The tabbed column: a tab shows its window and hides the others.
