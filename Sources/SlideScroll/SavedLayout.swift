@@ -1,4 +1,5 @@
 import Foundation
+import SlideScrollCore
 
 /// The strips as last saved, `~/Library/Application Support/slidescroll/layout.json`,
 /// so column order, widths and stacks survive restarts.
@@ -26,11 +27,10 @@ struct SavedLayout: Codable {
         }
     }
 
-    /// Position in the saved strip of the column this window belonged to:
-    /// by window ID, or by app and title after a relaunch or reboot.
-    func find(id: UInt32, app: String, title: String) -> Int? {
-        columns.firstIndex { $0.id == id && $0.app == app }
-            ?? columns.firstIndex { $0.app == app && $0.title == title && !title.isEmpty }
+    /// For each window, the position of its entry, if it has one; entries in
+    /// `taken` belong to other windows. See `matchSaved`.
+    func match(_ windows: [LayoutKey], taken: Set<Int> = []) -> [Int?] {
+        matchSaved(columns.map(\.key), to: windows, taken: taken)
     }
 
     private static let encoder: JSONEncoder = {
@@ -47,7 +47,7 @@ struct SavedLayout: Codable {
     }()
 }
 
-struct SavedColumn: Codable {
+struct SavedColumn: Codable, SavedEntry {
     /// CGWindowID: stable while the app keeps running.
     var id: UInt32
     /// App and window title: the fallback after an app relaunch or reboot.
@@ -101,5 +101,15 @@ struct SavedColumn: Codable {
         display = try c.decodeIfPresent(UInt32.self, forKey: .display) ?? 0
         height = try c.decodeIfPresent(Double.self, forKey: .height)
         ownWidth = try c.decodeIfPresent(Double.self, forKey: .ownWidth)
+        // The file can be edited by hand: numbers that make no sense would
+        // trap where they're rounded to integers, or leave windows unusable.
+        let sane = { (v: Double, range: ClosedRange<Double>) in v.isFinite && range.contains(v) }
+        if !sane(width, 1...100_000) { width = 800 }
+        if let w = restoreWidth, !sane(w, 1...100_000) { restoreWidth = nil }
+        if !sane(weight, 0.001...1000) { weight = 1 }
+        if let h = height, !sane(h, 0.01...1) { height = nil }
+        if let w = ownWidth, !sane(w, 1...100_000) { ownWidth = nil }
     }
+
+    var key: LayoutKey { LayoutKey(id: id, app: app, title: title) }
 }

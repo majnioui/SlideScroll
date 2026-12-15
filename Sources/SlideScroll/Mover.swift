@@ -128,6 +128,19 @@ final class Mover {
         }
     }
 
+    /// Drop the moves and resizes not yet applied to one window and wait for
+    /// any being applied to land. Other windows, and other apps, carry on.
+    func cancel(_ win: Window) {
+        guard let app = apps[win.pid] else { return }
+        app.lock.withLock {
+            app.moves[win.id] = nil
+            app.sizes[win.id] = nil
+        }
+        let done = DispatchSemaphore(value: 0)
+        app.queue.async { done.signal() }
+        _ = done.wait(timeout: .now() + Mover.flushTimeout)
+    }
+
     /// Forget the queues of apps that no longer have managed windows.
     func retain(pids: Set<pid_t>) {
         apps = apps.filter { pids.contains($0.key) }

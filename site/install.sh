@@ -74,12 +74,31 @@ main() {
             sleep 0.5
             i=$((i + 1))
         done
+        if pgrep -x slidescroll >/dev/null 2>&1; then
+            fail "SlideScroll didn't quit. Quit it from its menu bar icon and run this again; nothing was changed."
+        fi
     fi
 
-    rm -rf "${dest:?}/${app}"
-    ditto "${tmp}/unpacked/${app}" "${dest}/${app}"
+    # Copy the new app in beside the old one, then swap them with renames on
+    # the same volume: a copy that fails (a full disk) or is interrupted
+    # leaves the installed app as it was.
+    new="${dest}/.${app}.new.$$"
+    old="${dest}/.${app}.old.$$"
+    restore_old() {
+        if [ -e "${old}" ] && [ ! -e "${dest}/${app}" ]; then mv "${old}" "${dest}/${app}"; fi
+        rm -rf "${tmp}" "${new}"
+    }
+    trap restore_old EXIT
+    trap 'exit 1' INT TERM
+    ditto "${tmp}/unpacked/${app}" "${new}" \
+        || fail "couldn't copy SlideScroll into ${dest}; the installed app is unchanged."
     # Downloaded with curl, so macOS hasn't marked it; clear it in case.
-    xattr -dr com.apple.quarantine "${dest}/${app}" 2>/dev/null || true
+    xattr -dr com.apple.quarantine "${new}" 2>/dev/null || true
+    if [ -e "${dest}/${app}" ]; then
+        mv "${dest}/${app}" "${old}" || fail "couldn't replace ${dest}/${app}; it is unchanged."
+    fi
+    mv "${new}" "${dest}/${app}" || fail "couldn't put the new version in place; the previous one was put back."
+    rm -rf "${old}"
 
     say "Installed SlideScroll ${version} in ${dest}."
     say "On first launch, allow it in System Settings, Privacy & Security, Accessibility."

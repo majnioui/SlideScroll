@@ -1,9 +1,13 @@
 import CryptoKit
 import Foundation
+import Security
 
 /// Updates from GitHub Releases, the same way `site/install.sh` installs:
 /// find the latest release, download its zip, check it against the release's
-/// SHA256SUMS and unpack it beside the running app. Once it's ready, the menu
+/// SHA256SUMS and unpack it beside the running app. The checksums come from
+/// the same place as the zip, so they only catch a broken download; what
+/// shows the update is genuine is its signature, which must be by the same
+/// certificate as the running app's. Once it's ready, the menu
 /// and Settings offer to restart into it; the swap happens then, never while
 /// SlideScroll is moving windows.
 enum Update {
@@ -35,7 +39,7 @@ enum Update {
     private static var checker: Task<Void, Never>?
 
     static var version: String {
-        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.3.4"
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.3.5"
     }
 
     /// Show the state in the menu and Settings.
@@ -63,6 +67,7 @@ enum Update {
             set(.unavailable("Updates work when SlideScroll runs as an app."))
             return
         }
+        finishInstall(url)
         // Homebrew keeps track of what it installed; replacing it here would
         // leave Homebrew thinking the old version is still there.
         if isHomebrew(url) {
@@ -154,6 +159,22 @@ enum Update {
         return nil
     }
 
+    /// An update keeps the previous app in the staging folder until the new
+    /// one has started, so it can be put back if the new one doesn't. Getting
+    /// here means this app started: the staging folder can go.
+    private static func finishInstall(_ app: URL) {
+        let fm = FileManager.default
+        let dir = stagingDir(app)
+        if fm.fileExists(atPath: dir.appendingPathComponent("failed.app").path) {
+            Log.info("the last update didn't start; SlideScroll \(version) was put back")
+        } else if fm.fileExists(atPath: dir.appendingPathComponent("previous.app").path) {
+            Log.info("updated to SlideScroll \(version)")
+        } else {
+            return
+        }
+        try? fm.removeItem(at: dir)
+    }
+
     private static func stagingDir(_ app: URL) -> URL {
         app.deletingLastPathComponent().appendingPathComponent(staging)
     }
@@ -192,6 +213,53 @@ enum Update {
         let info = NSDictionary(contentsOf: unpacked.appendingPathComponent("\(appName)/Contents/Info.plist"))
         guard info?["CFBundleIdentifier"] as? String == id else { throw ConfigProblem("the download isn't SlideScroll") }
         guard info?["CFBundleShortVersionString"] as? String == version else { throw ConfigProblem("the download isn't version \(version)") }
+        do {
+            try checkSignature(unpacked.appendingPathComponent(appName))
+        } catch {
+            try? fm.removeItem(at: dir)
+            throw error
+        }
+    }
+
+    /// The new app's signature must be intact and meet the running app's
+    /// designated requirement: signed by the same certificate, with the same
+    /// identifier. That's also what keeps the Accessibility permission. A
+    /// build signed ad hoc has no certificate to compare, so for one only
+    /// the signature's integrity is checked.
+    private static func checkSignature(_ newApp: URL) throws {
+        var code: SecStaticCode?
+        guard SecStaticCodeCreateWithPath(newApp as CFURL, [], &code) == errSecSuccess, let code else {
+            throw ConfigProblem("can't read the download's signature")
+        }
+        let requirement = try runningRequirement()
+        if requirement == nil {
+            Log.info("this build is signed ad hoc: checking the update's signature is intact, not who signed it")
+        }
+        let flags = SecCSFlags(rawValue: kSecCSCheckAllArchitectures | kSecCSStrictValidate | kSecCSCheckNestedCode)
+        let status = SecStaticCodeCheckValidity(code, flags, requirement)
+        guard status == errSecSuccess else {
+            let reason = SecCopyErrorMessageString(status, nil) as String? ?? "error \(status)"
+            throw ConfigProblem("the download isn't signed like this SlideScroll: \(reason)")
+        }
+    }
+
+    /// The running app's designated requirement, or nil if it's signed ad hoc.
+    private static func runningRequirement() throws -> SecRequirement? {
+        var me: SecCode?, staticMe: SecStaticCode?, info: CFDictionary?, req: SecRequirement?
+        guard SecCodeCopySelf([], &me) == errSecSuccess, let me,
+              SecCodeCopyStaticCode(me, [], &staticMe) == errSecSuccess, let staticMe,
+              SecCodeCopySigningInformation(staticMe, SecCSFlags(rawValue: kSecCSSigningInformation), &info) == errSecSuccess,
+              let info = info as? [String: Any] else {
+            throw ConfigProblem("can't read this app's own signature")
+        }
+        let flags = (info[kSecCodeInfoFlags as String] as? NSNumber)?.uint32Value ?? 0
+        if flags & SecCodeSignatureFlags.adhoc.rawValue != 0 || info[kSecCodeInfoCertificates as String] == nil {
+            return nil
+        }
+        guard SecCodeCopyDesignatedRequirement(staticMe, [], &req) == errSecSuccess, let req else {
+            throw ConfigProblem("can't read this app's signing requirement")
+        }
+        return req
     }
 
     private static func run(_ tool: String, _ args: [String]) throws {
@@ -226,9 +294,19 @@ enum Update {
             throw error
         }
         Log.info("installed SlideScroll \(version); restarting into it")
-        // Wait for this process to exit, clear the staging folder (the old app
-        // included) and open the new app. Detached, so it outlives us.
-        let script = #"while kill -0 "$1" 2>/dev/null; do sleep 0.2; done; rm -rf "$2"; open "$3""#
+        // Wait for this process to exit and open the new app. Detached, so it
+        // outlives us. The new app clears the staging folder (the old app
+        // included) once it starts; if after a while it hasn't and isn't
+        // running, it never started: put the old app back and open that.
+        let script = #"""
+            while kill -0 "$1" 2>/dev/null; do sleep 0.2; done
+            open "$3"
+            sleep 30
+            [ -d "$2/previous.app" ] || exit 0
+            if pgrep -f "$3/Contents/MacOS/" >/dev/null; then rm -rf "$2"; exit 0; fi
+            rm -rf "$2/failed.app"
+            mv "$3" "$2/failed.app" && mv "$2/previous.app" "$3" && open "$3"
+            """#
         let p = Process()
         p.executableURL = URL(fileURLWithPath: "/bin/sh")
         p.arguments = ["-c", "(\(script)) &", "sh", "\(getpid())", dir.path, app.url.path]

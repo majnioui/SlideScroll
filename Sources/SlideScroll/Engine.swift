@@ -226,6 +226,10 @@ final class Engine {
     private var floating = Set<WID>()
     /// Layout from the last run, plus anything saved since.
     private var saved = SavedLayout.load()
+    /// The saved entry each window was matched to, as a position in `saved`.
+    /// Kept across rescans, so a stack is rebuilt even when its windows turn
+    /// up at different times, and so no two windows take the same entry.
+    private var savedSlots: [WID: Int] = [:]
     /// Space between windows and around the strip.
     private var gap: Double
     /// Apps, by name, whose windows always float.
@@ -580,10 +584,22 @@ final class Engine {
             !floating.contains(w.id) && !floatApps.contains(appNames[w.id] ?? "")
                 && (known.contains(w.id) || w.isResizable)
         }
+        // Each window takes its saved entry once. Matched all at once, so
+        // windows that share a title don't all take the same entry, and
+        // managed windows take part too, so a new window can't take the
+        // entry of one already in a strip.
+        let foundIDs = Set(found.map(\.id))
+        savedSlots = savedSlots.filter { foundIDs.contains($0.key) }
+        let unmatched = found.filter { savedSlots[$0.id] == nil }
+        let matched = saved.match(unmatched.map { LayoutKey(id: $0.id, app: appNames[$0.id] ?? "", title: $0.title ?? "") },
+                                  taken: Set(savedSlots.values))
+        for (w, si) in zip(unmatched, matched) {
+            if let si { savedSlots[w.id] = si }
+        }
         // Windows from the saved layout come first, in saved order; the rest
         // follow in their current left-to-right order.
         let keyed = found.map { w -> Found in
-            let index = anims[w.id] == nil ? savedIndex(w) : nil
+            let index = anims[w.id] == nil ? savedSlots[w.id] : nil
             return Found(order: index ?? .max, x: Double(w.position?.x ?? 0), saved: index, window: w)
         }.sorted { ($0.order, $0.x) < ($1.order, $1.x) }
 
@@ -622,6 +638,12 @@ final class Engine {
 
         windows = Dictionary(kept.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         anims = anims.filter { windows[$0.key] != nil }
+        // Forget names and float state of windows that are closed (not just
+        // on another Space), so they don't pile up or pass to a reused ID.
+        if let alive = AX.existingIDs(), !alive.isEmpty {
+            appNames = appNames.filter { alive.contains($0.key) }
+            floating = floating.filter { alive.contains($0) }
+        }
         dragging = dragging.filter { windows[$0] != nil }
         mover.retain(pids: Set(windows.values.map(\.pid)))
         for (id, w) in windows where anims[id] == nil {
@@ -656,18 +678,11 @@ final class Engine {
             strip.columns[ci].restoreWidth = s.restoreWidth
             strip.columns[ci].height = s.height
         }
-        // Rebuild saved stacks: a column whose window was saved as stacked
-        // under the window just before it in the saved layout joins that stack.
+        // Rebuild saved stacks, including ones whose windows turned up in
+        // different rescans.
+        strip.restoreStacks(slot: { self.savedSlots[$0] }, stacked: { self.saved.columns[$0].stacked },
+                            isNew: { fresh.contains($0) })
         let savedAt = Dictionary(mine.compactMap { f in f.saved.map { (f.window.id, $0) } }, uniquingKeysWith: { a, _ in a })
-        if strip.columns.count > 1 {
-            for i in stride(from: strip.columns.count - 1, through: 1, by: -1) {
-                guard let si = savedAt[strip.columns[i].windows[0]],
-                      let prev = savedAt[strip.columns[i - 1].windows.last!] else { continue }
-                if saved.columns[si].stacked && prev + 1 == si {
-                    strip.mergeIntoPrevious(i)
-                }
-            }
-        }
         for c in strip.columns.indices {
             for row in strip.columns[c].windows.indices {
                 guard let si = savedAt[strip.columns[c].windows[row]] else { continue }
@@ -731,10 +746,6 @@ final class Engine {
         }
     }
 
-    private func savedIndex(_ w: Window) -> Int? {
-        saved.find(id: w.id, app: appNames[w.id] ?? "", title: w.title ?? "")
-    }
-
     // MARK: - Saving
 
     private func signature() -> [SignatureEntry] {
@@ -765,12 +776,15 @@ final class Engine {
                 }
             }
         }
-        let current = SavedLayout(columns: columns)
-        for old in saved.columns where current.find(id: old.id, app: old.app, title: old.title) == nil && columns.count < maxSaved {
-            columns.append(old)
-        }
-        saved = SavedLayout(columns: columns)
+        saved = SavedLayout(columns: mergeSaved(current: columns, previous: saved.columns, limit: maxSaved))
         saved.save()
+        // Entries moved: every window in a strip now has one under its own ID.
+        // (An entry kept for a closed window can carry the same ID from an
+        // earlier run, so the app has to match too.)
+        let at = Dictionary(saved.columns.enumerated().map { ("\($0.element.id) \($0.element.app)", $0.offset) },
+                            uniquingKeysWith: { a, _ in a })
+        savedSlots = Dictionary(columns.compactMap { c in at["\(c.id) \(c.app)"].map { (c.id, $0) } },
+                                uniquingKeysWith: { a, _ in a })
         savedSignature = signature()
     }
 
@@ -1391,7 +1405,9 @@ final class Engine {
         case .sendToNextDisplay: focusChanged = sendToNextDisplay()
         case .quit:
             saveLayout()
-            restore()
+            // Pausing already brought every window on screen, and the user
+            // may have arranged them since: leave them where they are.
+            if !paused { restore() }
             exit(0)
         default: focusChanged = stripCommand(command)
         }
@@ -1635,6 +1651,10 @@ final class Engine {
             focusID(id)
         } else if let win = windows[id] {
             let vp = monitors[monitorOf(id) ?? active].viewport
+            // A move still queued for it would otherwise land afterwards
+            // and pull it back where the strip had it. Before the rescan,
+            // which forgets the app's queue if this was its last window.
+            mover.cancel(win)
             floating.insert(id)
             rescan()
             // Leave it centred on its display, above the strip.
@@ -1682,8 +1702,14 @@ final class Engine {
             var cascade = 0.0
             for (id, frame) in frames(mi) {
                 guard let win = windows[id], let a = anims[id] else { continue }
-                let (x, y) = (a.x.value, a.y.value)
-                if x < vp.x || x + frame.w > vp.x + vp.w || y + 1 > vp.y + vp.h {
+                // Where the window really is: a slow app may not have taken
+                // its last moves yet, and those were just dropped. The
+                // animation's position is only a fallback if it won't say.
+                let pos = win.position, size = win.size
+                let x = pos.map { Double($0.x) } ?? a.x.value
+                let y = pos.map { Double($0.y) } ?? a.y.value
+                let w = size.map { Double($0.width) } ?? frame.w
+                if x < vp.x || x + w > vp.x + vp.w || y + 1 > vp.y + vp.h {
                     let (nx, ny) = (vp.x + gap + cascade, vp.y + gap + cascade)
                     AX.withoutEnhancedUI(win.pid) { win.setPosition(nx, ny) }
                     cascade = (cascade + 30).truncatingRemainder(dividingBy: 300)

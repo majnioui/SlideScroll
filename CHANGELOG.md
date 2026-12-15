@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.3.5
+
+### Fixed
+
+- A `fingers` value in config.toml such as `nan` or `1e30` no longer stops
+  SlideScroll from starting; it's reported, and the default is used.
+- Windows of one app that share a title (several "Untitled" ones) each get
+  their own saved place back, instead of all taking the first.
+- Stacks come back when their windows' apps open at different times.
+- Quitting while paused leaves windows where you put them.
+- A window floated mid-animation stays where it was put.
+- SlideScroll no longer remembers closed windows' names and float state.
+
+### Changed
+
+- Updates are only installed when signed with the same certificate as the
+  running app. If the new version doesn't start, the previous one is put back.
+- The install script copies the new app in beside the old one before swapping
+  them, so a failed install leaves the old one in place, and it stops if the
+  running SlideScroll doesn't quit.
+
 ## 0.3.4
 
 ### Changed

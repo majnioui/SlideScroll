@@ -44,7 +44,14 @@ struct Prefs: Equatable {
             problems.append("config.toml: [\(table)] \(key) has the wrong type")
             return nil
         }
-        if let n = get("swipe", "fingers", { if case .number(let n) = $0 { n } else { nil } }) { p.fingers = Int(n) }
+        if let n = get("swipe", "fingers", { if case .number(let n) = $0 { n } else { nil } }) {
+            // Int(n) would trap on nan, inf or a huge number.
+            if let f = Int(exactly: n), f == 3 || f == 4 {
+                p.fingers = f
+            } else {
+                problems.append("config.toml: [swipe] fingers should be 3 or 4")
+            }
+        }
         if let b = get("swipe", "natural", { if case .bool(let b) = $0 { b } else { nil } }) { p.natural = b }
         if let n = get("layout", "gap", { if case .number(let n) = $0 { n } else { nil } }) { p.gap = n }
         if let b = get("layout", "show_strip", { if case .bool(let b) = $0 { b } else { nil } }) { p.stripIndicator = b }

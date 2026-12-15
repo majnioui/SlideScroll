@@ -123,7 +123,8 @@ Accessibility again afterwards.
 
 SlideScroll checks for a new release shortly after it starts and every six
 hours. When there is one, it downloads it in the background, checks it against
-the release's checksums, and offers **Restart to Update** in its menu and in
+the release's checksums and checks it's signed with the same certificate as
+the running app, and offers **Restart to Update** in its menu and in
 **Settings → General**. Restarting puts every window back on screen, swaps in the
 new version and opens it. Turn the checks off, or check now, in Settings → General.
 
@@ -443,11 +444,11 @@ Bump `VERSION`, add the release to `CHANGELOG.md`, commit, and check that
 [CI](.github/workflows/ci.yml) is green on `main`. Then push a matching tag:
 
 ```sh
-git tag v0.3.4 && git push origin v0.3.4
+git tag v0.3.5 && git push origin v0.3.5
 ```
 
 The [Release workflow](.github/workflows/release.yml) runs the checks, builds the
-app and publishes **SlideScroll 0.3.4** with a disk image, a zip and checksums.
+app and publishes **SlideScroll 0.3.5** with a disk image, a zip and checksums.
 `scripts/package.sh` makes the same files locally in `build/dist`. Builds are
 signed ad hoc unless the signing secrets listed in the workflow are set.
 

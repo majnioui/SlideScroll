@@ -124,6 +124,13 @@ enum AX {
         return Set((0..<CFArrayGetCount(list)).map { CGWindowID(UInt(bitPattern: CFArrayGetValueAtIndex(list, $0))) })
     }
 
+    /// IDs of every window that still exists, on any Space, minimised or not.
+    /// Nil if the window server couldn't be asked.
+    static func existingIDs() -> Set<CGWindowID>? {
+        guard let list = _CGWindowListCreate([], kCGNullWindowID)?.takeRetainedValue() else { return nil }
+        return Set((0..<CFArrayGetCount(list)).map { CGWindowID(UInt(bitPattern: CFArrayGetValueAtIndex(list, $0))) })
+    }
+
     struct Listing {
         /// Standard windows on screen on the current Space.
         var windows: [Window] = []
