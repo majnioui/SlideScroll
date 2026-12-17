@@ -1,6 +1,6 @@
 /* Hallmark · pre-emit critique: P5 H5 E4 S5 R4 V4 */
-@import url("./tokens.css?v=0.3.5-loop");
-@import url("./base.css?v=0.3.5-loop");
+@import url("./tokens.css?v=1.0.0-loop");
+@import url("./base.css?v=1.0.0-loop");
 
 :root { --nav-h: 84px; }
 
