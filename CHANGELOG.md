@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.0
+
+### Changed
+
+- Settings › About says who made SlideScroll, links to moel.dev and to
+  @moel_dev on X, and shows the license as MIT License.
+
 ## 0.3.5
 
 ### Fixed

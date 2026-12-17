@@ -1,8 +1,9 @@
 import AppKit
 import SwiftUI
 
-private let author = "majnioui"
-private let website = "slidescroll.majnioui.me"
+private let author = "Moel"
+private let website = "moel.dev"
+private let x = "moel_dev"
 private let coffee = "buymeacoffee.com/gr8moe"
 private let size = NSSize(width: 620, height: 560)
 
@@ -335,10 +336,36 @@ private struct AboutTab: View {
             Text("A scrolling window manager for macOS.")
             Text("Made by \(author)").padding(.bottom, 8)
             Link(website, destination: URL(string: "https://\(website)")!)
+            Link(destination: URL(string: "https://x.com/\(x)")!) {
+                HStack(spacing: 6) {
+                    XLogo().frame(width: 12, height: 12)
+                    Text("@\(x)")
+                }
+            }
+            .padding(.top, 6)
             Link("☕  Buy me a coffee", destination: URL(string: "https://\(coffee)")!).padding(.top, 6)
             Spacer()
-            Text("© \(author) · MIT License").font(.caption).foregroundStyle(.tertiary).padding(.bottom, 20)
+            Text("MIT License").font(.caption).foregroundStyle(.tertiary).padding(.bottom, 20)
         }
         .frame(maxWidth: .infinity)
+    }
+}
+
+/// The X logo, drawn from its 24×24 outline so it takes the link's colour.
+private struct XLogo: Shape {
+    func path(in rect: CGRect) -> Path {
+        let points: [[(CGFloat, CGFloat)]] = [
+            [(18.244, 2.25), (21.552, 2.25), (14.325, 10.51), (22.827, 21.75), (16.17, 21.75),
+             (10.956, 14.933), (4.99, 21.75), (1.68, 21.75), (9.41, 12.915), (1.254, 2.25),
+             (8.08, 2.25), (12.793, 8.481)],
+            [(17.083, 19.77), (18.916, 19.77), (7.084, 4.126), (5.117, 4.126)],
+        ]
+        let scale = min(rect.width, rect.height) / 24
+        var path = Path()
+        for shape in points {
+            path.addLines(shape.map { CGPoint(x: rect.minX + $0.0 * scale, y: rect.minY + $0.1 * scale) })
+            path.closeSubpath()
+        }
+        return path
     }
 }
