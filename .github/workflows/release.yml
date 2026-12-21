@@ -100,7 +100,7 @@ jobs:
             echo "Paste this into Terminal to install or update:"
             echo
             echo '```sh'
-            echo 'curl -fsSL https://slidescroll.majnioui.me/install.sh | sh'
+            echo 'curl -fsSL https://slidescroll.moel.dev/install.sh | sh'
             echo '```'
             echo
             echo "Or open \`SlideScroll-$version.dmg\` and drag SlideScroll into Applications."

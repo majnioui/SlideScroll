@@ -1,11 +1,11 @@
-# slidescroll.majnioui.me
+# slidescroll.moel.dev
 
 The SlideScroll landing page and its installer, as plain static files. No
 build step: deploy this folder as it is to any static host.
 
 - `index.html`, `styles.css`, `tokens.css`, `base.css`, `app.js`: the page.
-- `install.sh`: served at `https://slidescroll.majnioui.me/install.sh`, so that
-  `curl -fsSL https://slidescroll.majnioui.me/install.sh | sh` installs the
+- `install.sh`: served at `https://slidescroll.moel.dev/install.sh`, so that
+  `curl -fsSL https://slidescroll.moel.dev/install.sh | sh` installs the
   latest release. Serve it as `text/plain` or `application/x-sh`; any host's
   default for `.sh` works with curl.
 - `assets/`: the app icon, three Settings screenshots, a demo GIF of the
@@ -25,11 +25,11 @@ build step: deploy this folder as it is to any static host.
 ## Deploying
 
 **Netlify, Cloudflare Pages, Vercel:** set the publish directory to `site` and
-leave the build command empty. Add `slidescroll.majnioui.me` as the custom
+leave the build command empty. Add `slidescroll.moel.dev` as the custom
 domain and the DNS record the host asks for.
 
 **Any web server:** copy the folder's files (not `.hallmark/`) into the web root
-for `slidescroll.majnioui.me`.
+for `slidescroll.moel.dev`.
 
 **GitHub Pages:** Pages serves only a repository's root or `/docs`, so publish
 `site/` with a Pages workflow (`actions/upload-pages-artifact` with

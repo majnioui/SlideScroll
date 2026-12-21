@@ -1,7 +1,7 @@
 #!/bin/sh
 # Installs SlideScroll, a scrolling window manager for macOS.
 #
-#   curl -fsSL https://slidescroll.majnioui.me/install.sh | sh
+#   curl -fsSL https://slidescroll.moel.dev/install.sh | sh
 #
 # Downloads the latest release from GitHub, checks it against the release's
 # SHA256SUMS, puts SlideScroll.app in /Applications (or ~/Applications when

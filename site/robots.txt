@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://slidescroll.majnioui.me/sitemap.xml
+Sitemap: https://slidescroll.moel.dev/sitemap.xml

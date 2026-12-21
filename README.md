@@ -90,7 +90,7 @@ the release's checksums, puts SlideScroll in Applications and opens it; run it
 again to update. It's [`site/install.sh`](site/install.sh) if you'd like to read it first.
 
 ```sh
-curl -fsSL https://slidescroll.majnioui.me/install.sh | sh
+curl -fsSL https://slidescroll.moel.dev/install.sh | sh
 ```
 
 Or install the disk image by hand:

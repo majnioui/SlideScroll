@@ -8,7 +8,7 @@
 # tarball).
 class Slidescroll < Formula
   desc "Scrolling window manager for macOS"
-  homepage "https://slidescroll.majnioui.me"
+  homepage "https://slidescroll.moel.dev"
   url "https://github.com/majnioui/SlideScroll/archive/refs/tags/v1.0.0.tar.gz"
   sha256 "41368ca5249202a37b2267e9aa250b793c2b09ce424d61ba55ed71f3614296b7"
   license "MIT"

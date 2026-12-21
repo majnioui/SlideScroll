@@ -9,7 +9,7 @@ SlideScroll brings the scrolling layout of PaperWM and niri (Linux) to the Mac. 
 - Price: free. License: MIT. No account, no telemetry in the app; its only network access is an update check that can be turned off.
 - Requirements: macOS 13 or later, Apple silicon (M1 or later). A trackpad is optional: everything works with a keyboard and mouse.
 - Permissions: only Accessibility. No Screen Recording, no Input Monitoring, and System Integrity Protection (SIP) stays on.
-- Install: `curl -fsSL https://slidescroll.majnioui.me/install.sh | sh`, the disk image from GitHub Releases, or `brew tap majnioui/slidescroll https://github.com/majnioui/SlideScroll && brew install slidescroll` (builds from source).
+- Install: `curl -fsSL https://slidescroll.moel.dev/install.sh | sh`, the disk image from GitHub Releases, or `brew tap majnioui/slidescroll https://github.com/majnioui/SlideScroll && brew install slidescroll` (builds from source).
 - Updates: built in, checked against the release's checksums.
 
 ## Features
@@ -37,7 +37,7 @@ SlideScroll brings the scrolling layout of PaperWM and niri (Linux) to the Mac. 
 
 ## Links
 
-- [Website](https://slidescroll.majnioui.me/): overview, interactive demo, install
+- [Website](https://slidescroll.moel.dev/): overview, interactive demo, install
 - [Source code and README](https://github.com/majnioui/SlideScroll): full documentation, configuration (`config.toml`), troubleshooting
 - [Latest release](https://github.com/majnioui/SlideScroll/releases/latest): disk image, zip and checksums
 - [Changelog](https://github.com/majnioui/SlideScroll/blob/main/CHANGELOG.md)
