@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SlideScroll: a free scrolling window manager for macOS</title>
-<meta name="description" content="Free, open-source window manager for Mac. Windows sit on an endless strip you move through with the keyboard or a swipe; opening one never squeezes the rest.">
+<meta name="description" content="A free, open-source window manager for Mac. Windows sit on a strip that runs past the edges of the screen, so opening one never shrinks the others.">
 <link rel="canonical" href="https://slidescroll.moel.dev/">
 <link rel="icon" href="assets/icon-64.png" type="image/png">
 <link rel="apple-touch-icon" href="assets/icon-256.png">
@@ -12,11 +12,11 @@
 <meta property="og:site_name" content="SlideScroll">
 <meta property="og:url" content="https://slidescroll.moel.dev/">
 <meta property="og:title" content="SlideScroll: a scrolling window manager for macOS">
-<meta property="og:description" content="Windows on an endless horizontal strip, moved with the keyboard or a swipe. Opening one never squeezes the rest. Free and open source.">
-<meta property="og:image" content="https://slidescroll.moel.dev/assets/og.jpg">
-<meta property="og:image:width" content="1280">
-<meta property="og:image:height" content="800">
-<meta property="og:image:alt" content="Safari, Ghostty, Sublime Text and Spotify side by side on SlideScroll's strip.">
+<meta property="og:description" content="Room for every window. Free and open source.">
+<meta property="og:image" content="https://slidescroll.moel.dev/assets/og.jpg?v=film">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Room for every window: a curved ribbon of Mac windows running past both edges of the picture.">
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">
 {
@@ -52,343 +52,94 @@
   ]
 }
 </script>
-<meta name="theme-color" content="#151517">
-<link rel="stylesheet" href="styles.css?v=1.0.0-loop">
-<script>document.documentElement.classList.add('js');</script>
+<meta name="theme-color" content="#ffffff">
+<link rel="stylesheet" href="style.css?v=1.0.0-film">
 </head>
 <body>
-<a class="skip" href="#main">Skip to content</a>
+<a class="skip" href="#install">Skip to install</a>
 
 <header class="nav">
-  <div class="container nav__bar">
-    <a class="wordmark" href="#top" aria-label="SlideScroll home">
-      <img src="assets/icon-64.png" width="26" height="26" alt="">
-      <span>SlideScroll</span>
-    </a>
-    <nav class="nav__links" aria-label="Main">
-      <a href="#demo">Playground</a>
-      <a href="#video">Watch demo</a>
+  <div class="nav-in">
+    <a class="brand" href="#"><img src="assets/icon-64.png" width="24" height="24" alt="">SlideScroll</a>
+    <nav aria-label="Main">
       <a href="#keys">Shortcuts</a>
-      <a href="#questions">FAQ</a>
-      <a href="https://github.com/majnioui/SlideScroll">GitHub ↗</a>
-      <button class="index-toggle" popovertarget="index">Index</button>
-      <div class="index-menu" id="index" popover>
-        <a href="#top">Home</a>
-        <a href="#demo">Playground</a>
-        <a href="#video">Watch demo</a>
-        <a href="#keys">Shortcuts</a>
-        <a href="#settings">Settings</a>
-        <a href="#needs">Requirements</a>
-        <a href="#questions">FAQ</a>
-        <a href="#install">Install</a>
-      </div>
-      <a class="btn btn--small" href="#install">Install ↓</a>
+      <a href="https://github.com/majnioui/SlideScroll">GitHub</a>
+      <a class="pill small" href="#install">Get</a>
     </nav>
   </div>
 </header>
-<main id="main" aria-label="SlideScroll workspace">
-  <section class="section keys before" id="keys" aria-labelledby="keys-head">
-    <a class="spine" href="#keys" tabindex="-1" aria-hidden="true"><span>01</span> Shortcuts</a>
-    <div class="paper">
 
-    <div class="container">
-      <div class="section__head">
-        <h2 id="keys-head">Every move has a key.</h2>
-        <p class="lead">These are the defaults, and you can change any of them. Four-finger swipes scroll the strip too.</p>
+<main>
+  <section class="film" id="film">
+    <div class="frame" id="frame">
+      <div class="hero" id="hero">
+        <h1>Room for every window.</h1>
+        <p>SlideScroll puts your Mac’s windows on one long strip. Open as many as you like, and none of them shrink.</p>
+        <div class="cta">
+          <a class="pill" href="#install">Get SlideScroll</a>
+          <a class="more" href="https://youtu.be/o-sgR5RTtwk">Watch it on a real Mac</a>
+        </div>
       </div>
-      <table class="keys__table">
-        <thead><tr><th scope="col">Action</th><th scope="col">Keys</th></tr></thead>
-        <tbody>
-          <tr><th scope="row">Focus left or right</th><td><kbd>⌃⌥H</kbd> <kbd>⌃⌥L</kbd></td></tr>
-          <tr><th scope="row">Move the column</th><td><kbd>⌃⌥⇧H</kbd> <kbd>⌃⌥⇧L</kbd></td></tr>
-          <tr><th scope="row">Cycle its width</th><td><kbd>⌃⌥R</kbd></td></tr>
-          <tr><th scope="row">Full width and back</th><td><kbd>⌃⌥F</kbd></td></tr>
-          <tr><th scope="row">Stack into a neighbour</th><td><kbd>⌃⌥[</kbd> <kbd>⌃⌥]</kbd></td></tr>
-          <tr><th scope="row">Pin to an edge</th><td><kbd>⌃⌥P</kbd></td></tr>
-<tr><th scope="row">Jump back to the last window</th><td><kbd>⌃⌥⇥</kbd></td></tr>
-<tr><th scope="row">Undo a layout change</th><td><kbd>⌃⌥Z</kbd></td></tr>
-        </tbody>
-      </table>
-    </div>
-      </div>
-  </section>
-<section class="hero active" id="top" aria-label="SlideScroll">
-    <a class="spine" href="#top" tabindex="-1" aria-hidden="true"><span>02</span> Home</a>
-    <div class="paper">
+      <div class="cap"><h2>Your screen is only the view.</h2><p>Windows line up side by side, at the width you gave them.</p></div>
+      <div class="cap"><h2>The strip keeps going.</h2><p>Swipe with four fingers, and the next windows slide in.</p></div>
+      <div class="cap"><h2>Open one more. Nothing shrinks.</h2><p>It slots in beside you. The rest move along and keep their size.</p></div>
 
-  <div class="poster">
-    <div class="imprint"><span>✳ &nbsp;Scrolling window manager</span><span>macOS 13+ &nbsp; / &nbsp; Apple silicon</span></div>
-    <h1>SlideScroll</h1>
-    <div class="sculpture">
-      <img src="assets/loop.webp" fetchpriority="high" alt="" draggable="false">
-    </div>
-    <div class="pitch">
-      <p>One endless strip of windows.<br>Swipe without resizing a thing.</p>
-      <div class="action">
-          <a class="btn btn--primary" href="https://github.com/majnioui/SlideScroll/releases/download/v1.0.0/SlideScroll-1.0.0.dmg" data-dmg>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
-            Download for Mac
-          </a>
-        <span>Free &amp; open source</span>
+      <div class="haze" id="haze"></div>
+      <div class="world" id="world" aria-hidden="true">
+        <div class="desk" id="desk"></div>
+        <div class="ribbon" id="ribbon"></div>
+        <div class="veil"></div><div class="veil right"></div>
+        <div class="mac" id="mac">
+          <div class="menubar"><b id="app">Photos</b><span>File</span><span>Edit</span><span>View</span><span>Window</span><i></i><span>Thu 9:41</span></div>
+          <div class="notch"></div>
+          <div class="deck"></div>
+        </div>
       </div>
-    </div>
-  </div>
     </div>
   </section>
-<section id="demo" class="playground" aria-label="Playground">
-    <a class="spine" href="#demo" tabindex="-1" aria-hidden="true"><span>03</span> Playground</a>
-    <div class="paper">
 
-  <div class="container">
-    <h2>Try the strip.</h2>
-    <p>Click a window, swipe, or use the controls below.</p>
-      <figure class="demo" aria-labelledby="demo-note">
-        <div class="desk">
-        <div class="menubar" aria-hidden="true">
-          <span class="menubar__app" data-menu-app>Terminal</span><span>File</span><span>Edit</span><span>View</span><span>Window</span>
-          <span class="menubar__end"><img class="menubar__icon" src="assets/icon-64.png" width="15" height="15" alt=""><span>Thu 9:41</span></span>
-        </div>
-        <div class="demo__screen" data-strip tabindex="0" role="group" aria-roledescription="interactive demo" aria-label="A strip of windows wider than the screen: a pinned column, columns, a stack and a tabbed column. Use the left and right arrow keys to move focus, and R to cycle the width.">
-          <div class="win win--pinned" data-app="Messages" data-kind="pinned">
-            <div class="win__bar"><span class="lights"><i></i></span><p class="win__app">Messages</p></div>
-            <div class="win__body"><p class="win__title">Messages</p>
-              <p class="contact"><b>S</b>Sam<small>See you at ten</small></p>
-              <p class="contact"><b>L</b>Lee<small>Sent the file</small></p>
-              <p class="contact"><b>M</b>Mina<small>Ready to ship?</small></p></div>
-          </div>
-          <div class="win" data-app="Terminal" data-kind="column">
-            <div class="win__bar"><span class="lights"><i></i></span><p class="win__app">Terminal</p></div>
-            <div class="win__body win__body--mono win__body--dark">
-              <p><strong>➜</strong> ~/slidescroll <em>git:(main)</em></p>
-              <p><strong>$</strong> swift build -c release</p>
-              <p class="win__soft">Building for production…</p>
-              <p class="win__soft">[1/2] Compiling SlideScroll</p>
-              <p class="win__soft">[2/2] Linking SlideScroll</p>
-              <p class="win__ok">✓ Build complete!</p>
-              <p><strong>➜</strong> ~/slidescroll ▋</p>
-            </div>
-          </div>
-          <div class="win" data-app="Editor" data-kind="column">
-            <div class="win__bar"><span class="lights"><i></i></span><p class="win__app">Editor</p></div>
-            <div class="win__body win__body--mono">
-              <p class="win__soft">// Layout.swift</p>
-              <p><em>func</em> <strong>focusRight</strong>() {</p>
-              <p>  focused += <em>1</em></p>
-              <p>  <strong>scrollIntoView</strong>()</p>
-              <p>}</p>
-            </div>
-          </div>
-          <div class="win" data-app="Safari" data-kind="column">
-            <div class="win__bar"><span class="lights"><i></i></span><p class="win__app">Safari</p></div>
-            <div class="win__body">
-              <p class="win__url">slidescroll.moel.dev</p>
-              <p class="win__title">Your windows, on an endless strip.</p>
-              <p class="win__soft">Every window keeps the width you gave it.</p>
-            </div>
-          </div>
-          <div class="win win--stack" data-app="Notes" data-kind="stack">
-            <div class="win__half">
-              <div class="win__bar"><span class="lights"><i></i></span><p class="win__app">Notes</p></div>
-              <div class="win__body"><p>Groceries</p><p class="win__soft">Oranges, bread</p></div>
-            </div>
-            <div class="win__half">
-              <div class="win__bar"><span class="lights"><i></i></span><p class="win__app">Mail</p></div>
-              <div class="win__body"><p>Inbox</p><p class="win__soft">Weekly digest</p></div>
-            </div>
-          </div>
-          <div class="win win--tabs" data-app="Music" data-kind="tabs">
-            <div class="win__bar"><span class="lights"><i></i></span><span class="tabs" role="tablist" aria-label="Tabs in this column">
-              <button class="tab" type="button" role="tab" aria-selected="true" data-tab="0">Music</button><button class="tab" type="button" role="tab" aria-selected="false" data-tab="1">Calendar</button><button class="tab" type="button" role="tab" aria-selected="false" data-tab="2">Photos</button>
-            </span></div>
-            <div class="win__body" data-tab-panel="0"><p class="win__title">Evening radio</p><p class="win__soft">Track one, 3:41</p></div>
-            <div class="win__body" data-tab-panel="1" hidden><p class="win__title">Thursday</p><p class="win__soft">Design review at ten</p></div>
-            <div class="win__body" data-tab-panel="2" hidden><p class="win__title">Library</p><p class="win__soft">1,204 photos</p></div>
-          </div>
-        </div>
-        </div>
-        <figcaption class="demo__caption">
-          <div class="demo__bar">
-            <span class="parts" role="group" aria-label="Show a part of the strip">
-              <button class="chip part" type="button" data-part="pinned" aria-pressed="false">Pinned</button>
-              <button class="chip part" type="button" data-part="column" aria-pressed="true">Column</button>
-              <button class="chip part" type="button" data-part="stack" aria-pressed="false">Stack</button>
-              <button class="chip part" type="button" data-part="tabs" aria-pressed="false">Tabs</button>
-            </span>
-            <span class="demo__keys">
-              <button class="chip key" type="button" data-move="-1" aria-label="Focus the window on the left">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
-              </button>
-              <button class="chip key" type="button" data-move="1" aria-label="Focus the window on the right">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
-              </button>
-              <button class="chip key" type="button" data-cycle>Cycle width</button>
-            </span>
-          </div>
-          <p class="demo__note" id="demo-note" aria-live="polite">
-            <span data-note="pinned" hidden>A pinned column stays at the edge while the rest of the strip scrolls past it. <kbd>⌃⌥P</kbd></span>
-            <span data-note="column">Each column keeps the width you gave it. Columns past the edge wait there, a sliver showing. <kbd>⌃⌥H</kbd> <kbd>⌃⌥L</kbd> <kbd>⌃⌥R</kbd></span>
-            <span data-note="stack" hidden>Two windows share one column. Drag the edge between them to share the height. <kbd>⌃⌥[</kbd> <kbd>⌃⌥]</kbd></span>
-            <span data-note="tabs" hidden>A stack shown one window at a time, under a tab bar. Click a tab to switch. <kbd>⌃⌥⇧T</kbd></span>
-          </p>
-        </figcaption>
-      </figure>
+  <section class="keys" id="keys">
+    <h2>Hold two keys. Press a third.</h2>
+    <p class="lead">Control and Option start every shortcut. Change any of them, or just swipe.</p>
+    <div class="board">
+      <div class="mini" id="mini" aria-hidden="true"></div>
     </div>
-      </div>
+    <div class="caps" id="caps" aria-hidden="true">
+      <div class="key"><small>⌃</small><span>control</span></div>
+      <div class="key"><small>⌥</small><span>option</span></div>
+      <div class="key letter"><b id="letter">→</b></div>
+    </div>
+    <div class="acts" id="acts" role="group" aria-label="Try a shortcut"></div>
+    <p class="said" id="said" role="status"></p>
   </section>
-  <section class="section video" id="video" aria-labelledby="video-head">
-    <a class="spine" href="#video" tabindex="-1" aria-hidden="true"><span>04</span> Film</a>
-    <div class="paper">
 
-    <div class="container">
-      <div class="section__head">
-        <h2 id="video-head">See it on a real Mac.</h2>
-        <p class="lead">Safari, Ghostty, Sublime Text and Spotify on one strip, moved with the keyboard.</p>
-      </div>
-      <figure class="video__frame">
-        <a class="video__play" href="https://youtu.be/o-sgR5RTtwk" data-youtube="o-sgR5RTtwk" aria-label="Play the SlideScroll demo video">
-          <img src="assets/demo-video.webp?v=2" width="1600" height="1000" alt="" loading="lazy" decoding="async">
-          <span class="video__icon" aria-hidden="true"></span>
-        </a>
-      </figure>
-      <p class="video__note">40 seconds. Plays from YouTube once you press play.</p>
-    </div>
-      </div>
+  <section class="plain">
+    <p>A native Mac app, written in Swift. It asks for one permission, Accessibility, so it can move your windows. <span>No account, no telemetry, and System Integrity Protection stays on. Quit it, and every window comes back on screen.</span></p>
   </section>
-  <section class="settings" id="settings" aria-labelledby="settings-head">
-    <a class="spine" href="#settings" tabindex="-1" aria-hidden="true"><span>05</span> Settings</a>
-    <div class="paper">
 
-    <div class="container">
-      <div class="section__head">
-        <h2 id="settings-head">Set up in one window.</h2>
-        <p class="lead">Shortcuts, swipes, startup, and a live check of the macOS settings that get in the way.</p>
-      </div>
-      <div class="switch" data-switch>
-        <div class="seg" role="tablist" aria-label="Settings tabs">
-          <button class="chip" role="tab" type="button" id="tab-general" aria-controls="panel-general" aria-selected="true">General</button>
-          <button class="chip" role="tab" type="button" id="tab-windows" aria-controls="panel-windows" aria-selected="false" tabindex="-1">Windows</button>
-          <button class="chip" role="tab" type="button" id="tab-shortcuts" aria-controls="panel-shortcuts" aria-selected="false" tabindex="-1">Shortcuts</button>
-          <button class="chip" role="tab" type="button" id="tab-about" aria-controls="panel-about" aria-selected="false" tabindex="-1">About</button>
-        </div>
-        <div class="switch__panel" role="tabpanel" id="panel-general" aria-labelledby="tab-general">
-          <img class="shot" src="assets/settings-general.webp?v=2" width="1240" height="1276" loading="lazy" alt="SlideScroll Settings, General tab: launch at login, automatic update checks, and a setup check warning that macOS also uses four-finger swipes, with a button to open System Settings.">
-          <p class="switch__note">Launch at login, automatic updates, and a check that flags macOS settings that fight SlideScroll, with the way to fix each one.</p>
-        </div>
-        <div class="switch__panel" role="tabpanel" id="panel-windows" aria-labelledby="tab-windows" hidden>
-          <img class="shot" src="assets/settings-windows.webp?v=2" width="1240" height="1280" loading="lazy" alt="SlideScroll Settings, Windows tab: swipe with three or four fingers, natural direction, the space between windows, and apps that always float.">
-          <p class="switch__note">Three- or four-finger swipes, which way the strip moves, the gap between windows, and apps that stay off the strip.</p>
-        </div>
-        <div class="switch__panel" role="tabpanel" id="panel-shortcuts" aria-labelledby="tab-shortcuts" hidden>
-          <img class="shot" src="assets/settings-shortcuts.webp?v=2" width="1240" height="1280" loading="lazy" alt="SlideScroll Settings, Shortcuts tab: every action with two shortcut slots, shown in the keyboard’s own labels.">
-          <p class="switch__note">Every action takes two shortcuts, shown the way your own keyboard labels them. Click one and press new keys.</p>
-        </div>
-        <div class="switch__panel" role="tabpanel" id="panel-about" aria-labelledby="tab-about" hidden>
-          <img class="shot" src="assets/settings-about.webp" width="1238" height="1279" loading="lazy" alt="SlideScroll Settings, About tab: the app icon, version 0.2.0, made by majnioui.">
-          <p class="switch__note">The version you run, who made it, and the way back here.</p>
-        </div>
-      </div>
-    </div>
-      </div>
-  </section>
-  <section id="needs" class="needs" aria-labelledby="needs-head">
-    <a class="spine" href="#needs" tabindex="-1" aria-hidden="true"><span>06</span> Requirements</a>
-    <div class="paper">
-
-    <div class="container">
-      <div class="section__head">
-        <h2 id="needs-head">What it asks of your Mac.</h2>
-      </div>
-      <dl class="rows">
-        <div><dt>macOS 13 or later</dt><dd>Ventura, Sonoma, Sequoia and newer.</dd></div>
-        <div><dt>Apple silicon</dt><dd>Any Mac with an M-series chip.</dd></div>
-        <div><dt>Accessibility permission</dt><dd>macOS asks once, on first launch. It’s how windows get moved.</dd></div>
-        <div><dt>Nothing else</dt><dd>Free and MIT licensed. No account. The only network access is an update check, which you can turn off.</dd></div>
-      </dl>
-    </div>
-      </div>
-  </section>
-  <section class="section faq" id="questions" aria-labelledby="faq-head">
-    <a class="spine" href="#questions" tabindex="-1" aria-hidden="true"><span>07</span> FAQ</a>
-    <div class="paper">
-
-<div class="container">
-<div class="section__head">
-<h2 id="faq-head">Questions.</h2>
-</div>
-<dl class="qa">
-<div><dt>What is a scrolling window manager?</dt><dd>Instead of dividing the screen into ever-smaller tiles, every window is a column on a strip that runs past the edges of the screen. You scroll the strip to reach a window, the way <a href="https://github.com/paperwm/PaperWM">PaperWM</a> and <a href="https://github.com/YaLTeR/niri">niri</a> work on Linux. SlideScroll brings that to macOS.</dd></div>
-<div><dt>How is it different from a tiling window manager?</dt><dd>Tiling window managers such as yabai, AeroSpace and Amethyst make room for a new window by shrinking the ones already open. SlideScroll never does: each column keeps the width you gave it, and the new one slides in beside the window you’re using.</dd></div>
-<div><dt>Can I manage windows with the keyboard alone?</dt><dd>Yes. Every action has a shortcut, and you can give each one two of your own. Shortcuts follow physical keys, so they work on any keyboard layout. Every action also has a <code>slidescroll://</code> URL and a command-line name, for Raycast, Alfred, Shortcuts and scripts.</dd></div>
-<div><dt>Do I need to turn off System Integrity Protection?</dt><dd>No. SlideScroll only needs the Accessibility permission, which macOS asks for once. No Screen Recording, no Input Monitoring, and SIP stays on.</dd></div>
-<div><dt>How is it different from Rectangle or Magnet?</dt><dd>Snapping tools put a window into a half or a third of the screen when you ask. SlideScroll arranges every window all the time, on a strip that can hold more windows than fit on screen at once.</dd></div>
-<div><dt>Does it work with several displays and full-screen apps?</dt><dd>Each display has its own strip, and a shortcut or a drag sends a window to another one. Full-screen apps and other Spaces are left alone, and quitting, pausing or even a crash puts every window back on screen.</dd></div>
-</dl>
-</div>
-    </div>
-  </section>
-<section class="section close" id="install" aria-labelledby="install-head">
-    <a class="spine" href="#install" tabindex="-1" aria-hidden="true"><span>08</span> Install</a>
-    <div class="paper">
-
-    <div class="container close__text">
-      <img class="close__icon" src="assets/icon-256.png" width="72" height="72" alt="">
-      <h2 id="install-head">Give your windows room.</h2>
-      <p class="lead">Download the disk image, or paste one line into Terminal.</p>
-      <div class="get">
-        <a class="btn btn--primary" href="https://github.com/majnioui/SlideScroll/releases/download/v1.0.0/SlideScroll-1.0.0.dmg" data-dmg>Download for Mac</a>
-      </div>
-      <div class="command" data-command>
-        <code>curl -fsSL https://slidescroll.moel.dev/install.sh | sh</code>
-        <button class="chip command__copy" type="button" data-copy aria-label="Copy the install command">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
-          <span data-copy-label>Copy</span>
-        </button>
-      </div>
-      <p class="close__note">The disk image isn’t notarized yet. If macOS won’t open it, go to System Settings, Privacy &amp; Security, and click Open Anyway.</p>
-      <p class="close__note">Prefer Homebrew? <code>brew tap majnioui/slidescroll https://github.com/majnioui/SlideScroll</code>, then <code>brew install slidescroll</code> builds it from source.</p>
-        <div class="hero__badges">
-          <a href="https://www.producthunt.com/products/slidescroll?embed=true&amp;utm_source=badge-featured&amp;utm_medium=badge&amp;utm_campaign=badge-slidescroll" target="_blank" rel="noopener noreferrer"><img alt="SlideScroll - A scrolling window manager for macOS. | Product Hunt" width="250" height="54" src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1290758&amp;theme=light&amp;t=1792858801741"></a>
-          <a href="https://rankinpublic.xyz/products/slidescroll.majnioui.me" target="_blank" rel="noopener"><img src="https://rankinpublic.xyz/api/badges/badge1.png?site=slidescroll.majnioui.me" alt="Featured on RankInPublic" title="Featured on RankInPublic" width="169" height="54" decoding="async"></a>
-        </div>
-    </div>
-  <footer class="footer">
-  <div class="container">
-    <div class="footer__row">
-      <nav class="footer__links" aria-label="Project">
-        <a href="https://github.com/majnioui/SlideScroll">Source on GitHub</a>
-        <a href="https://github.com/majnioui/SlideScroll/releases">Releases</a>
-        <a href="https://github.com/majnioui/SlideScroll/blob/main/CHANGELOG.md">Changelog</a>
-        <a href="https://github.com/majnioui/SlideScroll/issues">Report a problem</a>
-        <a href="install.sh">install.sh</a>
-      </nav>
-      <p class="footer__legal">Made by <a href="https://moel.dev">Moel</a> · <a class="footer__x" href="https://x.com/moel_dev" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="11" height="11" aria-hidden="true"><path fill="currentColor" d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>@moel_dev</a> · MIT License</p>
-    </div>
-  </div>
-</footer>
-
+  <section class="install" id="install">
+    <img src="assets/icon-256.png" width="128" height="128" alt="">
+    <h2>Get SlideScroll</h2>
+    <p class="lead">Free and open source, for macOS 13 or later on Apple silicon.</p>
+    <a class="pill" id="dmg" href="https://github.com/majnioui/SlideScroll/releases/download/v1.0.0/SlideScroll-1.0.0.dmg">Download for Mac</a>
+    <p class="note">It isn’t notarized yet, so macOS blocks it the first time. Allow it in System Settings, under Privacy &amp; Security, with Open Anyway.</p>
+    <p class="or">Or paste this into Terminal, and skip that step.</p>
+    <div class="command">
+      <code id="cmd" tabindex="0">curl -fsSL https://slidescroll.moel.dev/install.sh | sh</code>
+      <button id="copy">Copy</button>
     </div>
   </section>
 </main>
-<nav class="transport" aria-label="Window navigation">
-  <span class="guide">← → &nbsp; Use arrow keys or swipe</span>
-  <div class="map">
-    <a href="#keys" aria-label="Shortcuts" title="Shortcuts"></a>
-    <a href="#top" aria-label="Home" title="Home"></a>
-    <a href="#demo" aria-label="Playground" title="Playground"></a>
-    <a href="#video" aria-label="Film" title="Film"></a>
-    <a href="#settings" aria-label="Settings" title="Settings"></a>
-    <a href="#needs" aria-label="Requirements" title="Requirements"></a>
-    <a href="#questions" aria-label="FAQ" title="FAQ"></a>
-    <a href="#install" aria-label="Install" title="Install"></a>
-  </div>
-  <div class="paging">
-    <output aria-live="polite">02 / 08</output>
-    <button aria-label="Previous window" data-step="-1">←</button>
-    <button aria-label="Next window" data-step="1">→</button>
-  </div>
-</nav>
-<script src="app.js?v=1.0.0-loop" defer></script>
-<!-- Self-hosted Umami: cookieless, privacy-first analytics -->
-<script defer src="https://pulse.moel.dev/pulse.js" data-website-id="dbd9b7ac-68c4-42e3-abec-dbf3c5487150"></script>
+
+<footer>
+  <span>Made by <a href="https://x.com/moel_dev">Moel</a></span>
+  <a href="https://github.com/majnioui/SlideScroll#shortcuts">All shortcuts</a>
+  <a href="https://github.com/majnioui/SlideScroll/blob/main/CHANGELOG.md">Changelog</a>
+  <a href="https://github.com/majnioui/SlideScroll/issues">Report a problem</a>
+</footer>
+<script src="windows.js?v=1.0.0-film" defer></script>
+<script src="main.js?v=1.0.0-film" defer></script>
+<!-- Self-hosted Umami, cookieless. data-domains keeps local previews out of the stats. -->
+<script defer src="https://pulse.moel.dev/pulse.js" data-website-id="dbd9b7ac-68c4-42e3-abec-dbf3c5487150" data-domains="slidescroll.moel.dev"></script>
 </body>
 </html>
