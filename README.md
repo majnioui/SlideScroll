@@ -90,7 +90,7 @@ the release's checksums, puts SlideScroll in Applications and opens it; run it
 again to update. It's [`site/install.sh`](site/install.sh) if you'd like to read it first.
 
 ```sh
-curl -fsSL https://slidescroll.moel.dev/install.sh | sh
+curl -fsSL https://moel.dev/slidescroll/install.sh | sh
 ```
 
 Or install the disk image by hand:
@@ -444,7 +444,7 @@ Bump `VERSION`, add the release to `CHANGELOG.md`, commit, and check that
 [CI](.github/workflows/ci.yml) is green on `main`. Then push a matching tag:
 
 ```sh
-git tag v1.0.1 && git push origin v1.0.0
+git tag v1.0.1 && git push origin v1.0.1
 ```
 
 The [Release workflow](.github/workflows/release.yml) runs the checks, builds the
