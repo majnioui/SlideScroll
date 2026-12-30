@@ -9,8 +9,8 @@
 class Slidescroll < Formula
   desc "Scrolling window manager for macOS"
   homepage "https://moel.dev/slidescroll"
-  url "https://github.com/majnioui/SlideScroll/archive/refs/tags/v1.0.0.tar.gz"
-  sha256 "41368ca5249202a37b2267e9aa250b793c2b09ce424d61ba55ed71f3614296b7"
+  url "https://github.com/majnioui/SlideScroll/archive/refs/tags/v1.0.1.tar.gz"
+  sha256 "5bbaf51c66088562113b53c71b913653d8a23ea5ac9bea2ab2d447b92d1cc559"
   license "MIT"
   head "https://github.com/majnioui/SlideScroll.git", branch: "main"
 
