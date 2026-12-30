@@ -57,7 +57,11 @@ func steadySwipeMovesEvenly() {
     for (reportEvery, refresh) in [(0.008, 60.0), (0.011, 60), (0.008, 120), (0.011, 120)] {
         var path = SwipePath()
         // The trackpad's clock is 5 s behind ours.
-        let reports = (0..<200).map { i in (t: Double(i) * reportEvery, late: 0.001 + Double(i * 7 % 5) * 0.0004) }
+        var reports: [(t: Double, late: Double)] = []
+        for i in 0..<200 {
+            let unevenness = Double(i * 7 % 5)
+            reports.append((t: Double(i) * reportEvery, late: 0.001 + unevenness * 0.0004))
+        }
         var next = 0, shown: [Double] = []
         for n in 6..<60 {
             let t = Double(n) / refresh
