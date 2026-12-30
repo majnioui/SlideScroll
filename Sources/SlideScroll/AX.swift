@@ -131,6 +131,15 @@ enum AX {
         return Set((0..<CFArrayGetCount(list)).map { CGWindowID(UInt(bitPattern: CFArrayGetValueAtIndex(list, $0))) })
     }
 
+    /// A window's frame as the window server has it, without asking its app.
+    static func serverFrame(_ id: CGWindowID) -> CGRect? {
+        var values: [UnsafeRawPointer?] = [UnsafeRawPointer(bitPattern: UInt(id))]
+        guard let ids = CFArrayCreate(nil, &values, 1, nil),
+              let list = CGWindowListCreateDescriptionFromArray(ids) as? [[String: Any]],
+              let bounds = list.first?[kCGWindowBounds as String] as? NSDictionary else { return nil }
+        return CGRect(dictionaryRepresentation: bounds)
+    }
+
     struct Listing {
         /// Standard windows on screen on the current Space.
         var windows: [Window] = []

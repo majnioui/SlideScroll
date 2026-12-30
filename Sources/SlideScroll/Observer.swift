@@ -23,6 +23,10 @@ final class Observer: Thread {
         let observer: AXObserver
         let app: AXUIElement
         var watched = Set<CGWindowID>()
+        /// Its app has answered, so it's told what to report.
+        private(set) var registered = false
+        /// Its app has been asked for its windows and hasn't answered yet.
+        var asking = false
 
         init?(pid: pid_t) {
             var observer: AXObserver?
@@ -30,16 +34,18 @@ final class Observer: Thread {
             self.pid = pid
             self.observer = observer
             app = AXUIElementCreateApplication(pid)
-            for n in Observer.appNotifications {
-                AXObserverAddNotification(observer, app, n as CFString, nil)
-            }
             CFRunLoopAddSource(CFRunLoopGetCurrent(), AXObserverGetRunLoopSource(observer), .defaultMode)
         }
 
-        /// Register per-window notifications on windows we haven't seen yet.
-        func refreshWindows() {
-            var elsewhere: [CGWindowID] = []
-            guard let windows = AX.appWindows(pid, only: nil, known: [], elsewhere: &elsewhere) else { return }
+        /// Register for the app's notifications the first time, and for those
+        /// of windows we haven't seen yet.
+        func register(_ windows: [Window]) {
+            if !registered {
+                registered = true
+                for n in Observer.appNotifications {
+                    AXObserverAddNotification(observer, app, n as CFString, nil)
+                }
+            }
             for w in windows where watched.insert(w.id).inserted {
                 for n in Observer.windowNotifications {
                     AXObserverAddNotification(observer, w.element, n as CFString, nil)
@@ -77,6 +83,28 @@ final class Observer: Thread {
     override func main() {
         var apps: [pid_t: AppObserver] = [:]
         var tick = 0
+        let runLoop = CFRunLoopGetCurrent()!
+        // An app that hangs or is still launching takes a while to answer.
+        // Waiting for it here would hold back every other app's events.
+        let asker = DispatchQueue(label: "observer-asker", qos: .userInitiated, attributes: .concurrent)
+        func ask(_ obs: AppObserver) {
+            if obs.asking { return }
+            obs.asking = true
+            let pid = obs.pid
+            asker.async {
+                var elsewhere: [CGWindowID] = []
+                let windows = AX.appWindows(pid, only: nil, known: [], elsewhere: &elsewhere)
+                CFRunLoopPerformBlock(runLoop, CFRunLoopMode.defaultMode.rawValue) {
+                    obs.asking = false
+                    guard let windows, apps[pid] === obs else { return }
+                    let new = !obs.registered
+                    obs.register(windows)
+                    // Windows may have come and gone before it was listened to.
+                    if new { Engine.shared?.send(.windowsChanged) }
+                }
+                CFRunLoopWakeUp(runLoop)
+            }
+        }
         while true {
             tick &+= 1
             // Apps stay watched until they quit, so showing a hidden app
@@ -86,19 +114,12 @@ final class Observer: Thread {
             }
             // New windows of known apps are announced by AXWindowCreated;
             // this once-a-second pass only catches what was missed.
-            if tick % 4 == 0 {
-                apps.values.forEach { $0.refreshWindows() }
-            }
-            var newApp = false
+            for obs in apps.values where tick % 4 == 0 || !obs.registered { ask(obs) }
             for pid in AX.onScreenPIDs() where apps[pid] == nil {
                 if let obs = AppObserver(pid: pid) {
-                    obs.refreshWindows()
                     apps[pid] = obs
-                    newApp = true
+                    ask(obs)
                 }
-            }
-            if newApp {
-                Engine.shared?.send(.windowsChanged)
             }
             // Deliver notifications for a quarter second, then look for newly launched apps.
             if CFRunLoopRunInMode(.defaultMode, 0.25, false) == .finished {

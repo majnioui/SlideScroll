@@ -13,9 +13,9 @@ import Foundation
 final class Mover {
     /// Longest `flush` waits for an app that's slow to take its last move.
     private static let flushTimeout: DispatchTimeInterval = .seconds(1)
-    /// How often an app's queue asks it whether AXEnhancedUserInterface is on.
-    /// Asking every frame would double the calls a slow app has to answer.
-    private static let enhancedUICheck: TimeInterval = 1
+    typealias Move = (Window, Double, Double)
+    /// Keep a burst of frame writes from repeatedly toggling app animations.
+    private static let idleDelay: DispatchTimeInterval = .milliseconds(250)
     /// How long an app gets to settle on a size other than the one asked for.
     private static let settleDelay: DispatchTimeInterval = .milliseconds(150)
     /// In verbose mode, batches slower than this are logged.
@@ -30,7 +30,9 @@ final class Mover {
         var sizes: [CGWindowID: (Window, Double, Double)] = [:]
         /// A drain is queued or running: new requests just join it.
         var scheduled = false
-        var enhanced: (checked: Date, on: Bool)?
+        // Access only on this app's serial queue.
+        private var restoreUI = false
+        private var idleTimer: DispatchSourceTimer?
 
         init(pid: pid_t) {
             self.pid = pid
@@ -59,12 +61,22 @@ final class Mover {
             }
         }
 
-        private func apply(sizes: [(Window, Double, Double)], moves: [(Window, Double, Double)]) {
-            if enhanced.map({ Date().timeIntervalSince($0.checked) >= Mover.enhancedUICheck }) ?? true {
-                enhanced = (Date(), AX.enhancedUI(pid))
+        func endMotion() {
+            idleTimer?.cancel()
+            idleTimer = nil
+            if restoreUI { AX.setEnhancedUI(pid, true) }
+            restoreUI = false
+        }
+
+        private func apply(sizes: [(Window, Double, Double)], moves: [Move]) {
+            if idleTimer == nil {
+                restoreUI = AX.enhancedUI(pid)
+                if restoreUI { AX.setEnhancedUI(pid, false) }
+                let timer = DispatchSource.makeTimerSource(queue: queue)
+                timer.setEventHandler { [weak self] in self?.endMotion() }
+                timer.resume()
+                idleTimer = timer
             }
-            let enhancedOn = enhanced?.on ?? false
-            if enhancedOn { AX.setEnhancedUI(pid, false) }
             let start = Date()
             for (win, w, h) in sizes {
                 win.setSize(w, h)
@@ -83,12 +95,8 @@ final class Mover {
             }
             for (win, x, y) in moves {
                 win.setPosition(x, y)
-                if Log.verbose, let p = win.position, abs(p.x - x) > 2 || abs(p.y - y) > 2 {
-                    // A window macOS won't put where it's asked gets corrected every frame, which shows as lag.
-                    Log.debug("window \(win.id) asked to (\(Int(x)), \(Int(y))), is at (\(Int(p.x)), \(Int(p.y)))")
-                }
             }
-            if enhancedOn { AX.setEnhancedUI(pid, true) }
+            idleTimer?.schedule(deadline: .now() + Mover.idleDelay)
             let took = Date().timeIntervalSince(start)
             if took > Mover.slowBatch {
                 Log.debug("app \(pid) took \(Int(took * 1000)) ms to move or resize \(sizes.count + moves.count) window(s)")
@@ -105,8 +113,10 @@ final class Mover {
         return app
     }
 
-    func setPosition(_ win: Window, _ x: Double, _ y: Double) {
-        app(win.pid).post { $0.moves[win.id] = (win, x, y) }
+    func setPositions(_ moves: [Move], for pid: pid_t) {
+        app(pid).post { lane in
+            for move in moves { lane.moves[move.0.id] = move }
+        }
     }
 
     /// Resize a window; the size it really took comes back as `Command.resized`.
@@ -123,7 +133,7 @@ final class Mover {
                 app.sizes = [:]
             }
             let done = DispatchSemaphore(value: 0)
-            app.queue.async { done.signal() }
+            app.queue.async { app.endMotion(); done.signal() }
             _ = done.wait(timeout: .now() + Mover.flushTimeout)
         }
     }
@@ -143,7 +153,10 @@ final class Mover {
 
     /// Forget the queues of apps that no longer have managed windows.
     func retain(pids: Set<pid_t>) {
-        apps = apps.filter { pids.contains($0.key) }
+        for (pid, lane) in apps where !pids.contains(pid) {
+            lane.queue.async { lane.endMotion() }
+            apps[pid] = nil
+        }
     }
 }
 

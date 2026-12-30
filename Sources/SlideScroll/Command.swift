@@ -43,14 +43,21 @@ enum Command {
     case suspend
     /// Back from `suspend`, with the displays as they are now.
     case wake([Display])
-    /// Trackpad swipe moved by this fraction of the trackpad width.
-    case swipe(Double)
+    /// Trackpad swipe moved by this fraction of the trackpad width, as
+    /// reported at `at` on the trackpad's clock and received at `arrived` on ours.
+    case swipe(Double, at: Double, arrived: Double)
     /// Swipe released, with its speed in trackpad widths per second.
     case swipeEnd(Double)
-    /// The display is about to show a frame: when it will be on screen, in seconds.
-    case frame(at: Double)
+    /// The display is about to show a frame: when it will be on screen, and
+    /// when to move windows for it, in seconds.
+    case frame(at: Double, move: Double)
     /// A window was opened, closed, minimised, hidden or shown.
     case windowsChanged
+    /// A background scan of the windows is done; the number says which one.
+    case scanned(Int, Scan)
+    /// macOS took its time to say which window has focus. The number tells
+    /// whether focus has moved since it was asked.
+    case focusRead(Int, CGWindowID)
     /// An app was activated or its focused window changed; carries the
     /// newly focused window when the event told us which one it is.
     case focusChanged(CGWindowID?)

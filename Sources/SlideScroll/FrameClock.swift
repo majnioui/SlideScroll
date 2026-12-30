@@ -16,13 +16,20 @@ enum FrameClock {
         return false
     }()
 
+    /// How far into a frame to move windows. The link calls anywhere in the
+    /// first half of it, so moving windows right then would space them unevenly.
+    /// Always at the same point, fewer of them miss a frame; this one missed
+    /// the fewest when measured.
+    private static let sendAfter = 0.7
+
     /// The link and the display it follows. Main thread only.
     private static var link: (display: CGDirectDisplayID, link: AnyObject)?
 
     private final class Target: NSObject {
         @available(macOS 14, *)
         @objc func tick(_ link: CADisplayLink) {
-            Engine.shared?.send(.frame(at: link.targetTimestamp))
+            let frame = link.targetTimestamp - link.timestamp
+            Engine.shared?.frame(at: link.targetTimestamp, move: link.timestamp + FrameClock.sendAfter * frame)
         }
     }
 

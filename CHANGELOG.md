@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.0.1
+
+### Changed
+
+- Swiping and switching between windows is smoother.
+
+### Fixed
+
+- An app that's slow to answer no longer freezes the other windows.
+- New windows join the strip sooner.
+- Windows come back on screen when SlideScroll is stopped from Terminal.
+
 ## 1.0.0
 
 ### Changed

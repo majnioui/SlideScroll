@@ -1,12 +1,11 @@
 import Foundation
+import SlideScrollCore
 
 /// Horizontal swipes from the private MultitouchSupport framework, which
 /// reports raw finger positions for every trackpad at ~100 Hz. Loaded with
 /// dlopen, as private frameworks aren't in the SDK.
 enum Touch {
     private static let framework = "/System/Library/PrivateFrameworks/MultitouchSupport.framework/MultitouchSupport"
-    /// Horizontal travel (as a fraction of trackpad width) before a swipe is recognised.
-    private static let startThreshold = 0.015
 
     // Settings, read on the trackpad's own thread.
     private static let lock = NSLock()
@@ -25,18 +24,8 @@ enum Touch {
         set { lock.withLock { _natural = newValue } }
     }
 
-    private struct Gesture {
-        /// Average finger position and timestamp from the previous frame.
-        var prev: (x: Double, y: Double, t: Double)?
-        /// Movement before the swipe direction is decided.
-        var pending = (x: 0.0, y: 0.0)
-        var swiping = false
-        /// Smoothed horizontal speed in trackpad widths per second.
-        var velocity = 0.0
-    }
-
     /// Gesture state per trackpad (built-in and Magic Trackpad can both be present).
-    private static var gestures: [UnsafeMutableRawPointer: Gesture] = [:]
+    private static var gestures: [UnsafeMutableRawPointer: SwipeTracker] = [:]
 
     // One finger, as the framework reports it: 96 bytes, of which only the
     // normalised position (two floats at offset 32) matters here.
@@ -49,42 +38,34 @@ enum Touch {
         guard let device else { return 0 }
         Touch.lock.lock()
         defer { Touch.lock.unlock() }
-        var g = Touch.gestures[device] ?? Gesture()
+        var g = Touch.gestures[device] ?? SwipeTracker()
         defer { Touch.gestures[device] = g }
 
-        guard Int(count) == Touch._fingers, let fingers else {
-            if g.swiping { Engine.shared?.send(.swipeEnd(g.velocity)) }
-            g = Gesture()
-            return 0
-        }
         var x = 0.0, y = 0.0
-        for i in 0..<Int(count) {
-            let base = fingers.advanced(by: i * Touch.fingerSize + Touch.positionOffset)
-            x += Double(base.loadUnaligned(as: Float.self))
-            y += Double(base.loadUnaligned(fromByteOffset: 4, as: Float.self))
-        }
-        x /= Double(count)
-        y /= Double(count)
-
-        if let prev = g.prev {
-            let sign = Touch._natural ? 1.0 : -1.0
-            let (dx, dy) = (sign * (x - prev.x), y - prev.y)
-            if g.swiping {
-                Engine.shared?.send(.swipe(dx))
-                let dt = max(timestamp - prev.t, 1e-3)
-                g.velocity = 0.7 * g.velocity + 0.3 * (dx / dt)
-            } else {
-                g.pending.x += dx
-                g.pending.y += dy
-                let (ax, ay) = (abs(g.pending.x), abs(g.pending.y))
-                if ax > Touch.startThreshold && ax > 2 * ay {
-                    g.swiping = true
-                    Engine.shared?.send(.swipe(g.pending.x))
-                }
+        if Int(count) == Touch._fingers, let fingers {
+            for i in 0..<Int(count) {
+                let base = fingers.advanced(by: i * Touch.fingerSize + Touch.positionOffset)
+                x += Double(base.loadUnaligned(as: Float.self))
+                y += Double(base.loadUnaligned(fromByteOffset: 4, as: Float.self))
             }
+            x /= Double(count)
+            y /= Double(count)
         }
-        g.prev = (x, y, timestamp)
+        Touch.handle(&g, count: fingers == nil ? 0 : Int(count), x: x, y: y, at: timestamp)
         return 0
+    }
+
+    /// Pass one frame through the tracker and tell the engine what came of it.
+    private static func handle(_ g: inout SwipeTracker, count: Int, x: Double, y: Double, at t: Double) {
+        let sign = _natural ? 1.0 : -1.0
+        switch g.frame(count: count, fingers: _fingers, x: x, y: y, at: t) {
+        case .moved(let dx): Engine.shared?.send(.swipe(sign * dx, at: t, arrived: ProcessInfo.processInfo.systemUptime))
+        case .ended(let velocity): Engine.shared?.send(.swipeEnd(sign * velocity))
+        case nil: break
+        }
+        if let r = g.recovered {
+            Log.debug("swipe kept going: \(r.fewest) of \(count) fingers seen for \(Int(r.lasted * 1000)) ms")
+        }
     }
 
     /// Start listening on every trackpad. Fails softly: swipes are optional.

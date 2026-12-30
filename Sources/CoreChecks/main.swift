@@ -36,8 +36,16 @@ let checks: [(String, () -> Void)] = [
     ("movingAColumnKeepsFocusOnIt", movingAColumnKeepsFocusOnIt),
     ("undoPutsTheLayoutBack", undoPutsTheLayoutBack),
     ("undoKeepsNewWindowsAndForgetsClosedOnes", undoKeepsNewWindowsAndForgetsClosedOnes),
+    ("layoutMotionSpreadsTravelAcrossFrames", layoutMotionSpreadsTravelAcrossFrames),
+    ("parkedWindowStartsNextMoveFromRest", parkedWindowStartsNextMoveFromRest),
+    ("layoutTimingIsIndependentOfFrameRate", layoutTimingIsIndependentOfFrameRate),
+    ("swipeTracksMovingTarget", swipeTracksMovingTarget),
     ("layoutSpringIsGentle", layoutSpringIsGentle),
     ("followSpringIsTightAndSurvivesLateFrames", followSpringIsTightAndSurvivesLateFrames),
+    ("moveFromTailStartsGently", moveFromTailStartsGently),
+    ("swipeSurvivesLostFinger", swipeSurvivesLostFinger),
+    ("swipeEndsWhenFingersLift", swipeEndsWhenFingersLift),
+    ("steadySwipeMovesEvenly", steadySwipeMovesEvenly),
 ]
 
 for (name, check) in checks {

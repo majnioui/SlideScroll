@@ -33,12 +33,16 @@ _ = Remote.runFromCommandLine(CommandLine.arguments)
 Log.start()
 Log.info("SlideScroll \(Update.version) starting")
 
-// Ctrl-C in a terminal quits the same way the menu does, so windows go back
-// on screen. Before the engine runs nothing is managed yet, so it just exits.
-signal(SIGINT, SIG_IGN)
-let interrupt = DispatchSource.makeSignalSource(signal: SIGINT, queue: .main)
-interrupt.setEventHandler { App.quit() }
-interrupt.resume()
+// Ctrl-C in a terminal, a closed terminal and `kill` or `pkill` all quit the
+// same way the menu does, so windows go back on screen. Before the engine runs
+// nothing is managed yet, so it just exits.
+let quitSignals = [SIGINT, SIGTERM, SIGHUP].map { number in
+    signal(number, SIG_IGN)
+    let source = DispatchSource.makeSignalSource(signal: number, queue: .main)
+    source.setEventHandler { App.quit() }
+    source.resume()
+    return source
+}
 
 // Read before Settings can open, so nothing saved from it drops what's there.
 let (tables, configProblems) = Config.read()

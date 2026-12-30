@@ -16,6 +16,20 @@ private let frameTimeout = 0.040
 private let focusPoll = 0.300
 /// How often to rescan all windows when idle (a fallback for missed events).
 private let rescanEvery = 2.0
+/// The clock keeps running this long after the trackpad's last report.
+private let swipeIdle = 0.100
+/// How fast a window that was elsewhere when a swipe began joins the strip.
+private let swipeCatchUp = 0.050
+/// Longest a shortcut waits to hear which window has focus. Normally that
+/// takes well under a millisecond; when an app hangs it can take half a
+/// second, and the last known focus is used instead.
+private let focusWait = 0.015
+/// Wait before scanning again when an app didn't answer the last scan (e.g.
+/// it's still launching), doubling each time up to `rescanEvery`.
+private let rescanRetry = 0.250
+/// A window can be announced before macOS lists it. While nothing has changed
+/// since the news, scan again after each of these waits.
+private let openingRechecks = [0.050, 0.150, 0.300]
 /// How often to check for mouse release while the user is dragging.
 private let dragPoll = 0.030
 /// How often an unchanged strip indicator is told to stay, in seconds:
@@ -75,6 +89,8 @@ private struct Anim {
     var resizeAgain = false
     /// The shortest its app will make it, once it has refused to go shorter.
     var minHeight = 0.0
+    /// During a swipe, how far the window still is from its place in the strip.
+    var swipeLag = 0.0
 
     init(at p: CGPoint, size: CGSize) {
         x = Spring(p.x)
@@ -173,6 +189,33 @@ private struct Found {
     let window: Window
 }
 
+/// How evenly a swipe went, for the log.
+private struct SwipeStats {
+    private static var total = 0
+    private let start = now()
+    private var reports = 0, frames = 0
+    private var lastReport: Double?, lastFrame: Double?
+    private var reportGap = 0.0, frameGap = 0.0
+
+    mutating func report(at t: Double) {
+        if let last = lastReport { reportGap = max(reportGap, t - last) }
+        lastReport = t
+        reports += 1
+    }
+
+    mutating func frame(at t: Double) {
+        if let last = lastFrame { frameGap = max(frameGap, t - last) }
+        lastFrame = t
+        frames += 1
+    }
+
+    func log() {
+        SwipeStats.total += 1
+        let ms = { (s: Double) in Int((s * 1000).rounded()) }
+        Log.debug("swipe \(SwipeStats.total): \(ms(now() - start)) ms, \(reports) trackpad reports (longest gap \(ms(reportGap)) ms), \(frames) frames (longest gap \(ms(frameGap)) ms)")
+    }
+}
+
 /// Owns one strip per display and the windows on them, and drives the
 /// animation. Everything runs on its own serial queue, so slow Accessibility
 /// calls never block the event tap or the UI.
@@ -181,6 +224,9 @@ final class Engine {
 
     private let queue = DispatchQueue(label: "engine", qos: .userInteractive)
     private let timer: DispatchSourceTimer
+    /// Fires at the right moment within a display frame, for the frame in `nextFrame`.
+    private let frameTimer: DispatchSourceTimer
+    private var nextFrame: (at: Double, move: Double)?
 
     /// Left to right; never empty.
     private var monitors: [Monitor]
@@ -190,6 +236,20 @@ final class Engine {
     private var anims: [WID: Anim] = [:]
     private let mover = Mover()
     private let focuser = Focuser()
+    private let scanner = Scanner()
+    private let focusReader = FocusReader()
+    /// Goes up with every scan asked for; an answer to an older one is dropped.
+    private var scanTicket = 0
+    /// A background scan is on its way, and whether windows changed meanwhile.
+    private var scanning = false
+    private var scanAgain = false
+    /// Scans still to do for a window event that hasn't shown up in one yet.
+    private var followUps: [Double] = []
+    /// Apps that didn't answer the last scan, and how long to wait before the next.
+    private var unanswered = Set<pid_t>()
+    private var retryAfter = rescanRetry
+    /// Goes up whenever focus moves, so a late answer about where it was before is dropped.
+    private var focusTicket = 0
     /// The window we last asked to focus, and when, until it has focus:
     /// meanwhile macOS still reports the previous window as focused, which
     /// mustn't count as the user focusing it.
@@ -208,12 +268,20 @@ final class Engine {
     private var swipeMonitor = 0
     /// Scroll offset when the current swipe started, to undo it if aborted.
     private var swipeStartScroll = 0.0
+    /// Where the fingers have taken the strip, and when that was last reported.
+    private var swipePath = SwipePath()
+    private var swipeReported = 0.0
+    /// The scroll offset the windows were last put at, and which windows.
+    private var swipeShown = 0.0
+    private var swipeWindows = Set<WID>()
+    private var swipeStats = SwipeStats()
     /// When the current swipe last checked that its Space is still on screen.
     private var swipeChecked = now()
     /// When we last undid an outside move of a window, and where it had gone.
     private var externalFixes: [WID: (at: Double, p: CGPoint)] = [:]
     /// Lone windows narrower than their column at the last check, and how wide.
     private var tooNarrow: [WID: Double] = [:]
+    private var narrowChecked = 0.0
     /// Columns that just lost their window: a window from the same app
     /// appearing moments later takes the slot back.
     private var recentGone: [(display: UInt32, pid: pid_t, index: Int, width: Double, at: Double)] = []
@@ -284,6 +352,7 @@ final class Engine {
         floatApps = Set(prefs.floatApps)
         monitors = displays.map { Monitor($0, gap: prefs.gap) }
         timer = DispatchSource.makeTimerSource(queue: queue)
+        frameTimer = DispatchSource.makeTimerSource(flags: .strict, queue: queue)
         updateParking()
     }
 
@@ -292,6 +361,13 @@ final class Engine {
         Engine.shared = self
         timer.setEventHandler { [unowned self] in timerFired() }
         timer.resume()
+        frameTimer.setEventHandler { [unowned self] in
+            guard let f = nextFrame else { return }
+            nextFrame = nil
+            receive(.frame(at: f.at, move: f.move))
+            finish()
+        }
+        frameTimer.resume()
         queue.async { [self] in
             rescan()
             syncFocus()
@@ -308,12 +384,24 @@ final class Engine {
         }
     }
 
+    /// The display refreshed: move windows at `move` for the frame shown at
+    /// `at`. Callable from any thread.
+    func frame(at: Double, move: Double) {
+        queue.async { [self] in
+            nextFrame = (at, move)
+            frameTimer.schedule(deadline: .now() + max(move - now(), 0), leeway: .nanoseconds(0))
+        }
+    }
+
     // MARK: - The clock
 
     private var isAnimating: Bool {
         if paused || suspended { return false }
-        return anims.contains { !dragging.contains($0.key) && $0.value.needsFrame }
+        return isSwiping || anims.contains { !dragging.contains($0.key) && $0.value.needsFrame }
     }
+
+    /// Fingers are scrolling the strip right now.
+    private var isSwiping: Bool { swipeOK == true && now() - swipeReported < swipeIdle }
 
     /// The display whose frames time the animation: the one being swiped, or the active one.
     private var animatedDisplay: CGDirectDisplayID {
@@ -323,13 +411,15 @@ final class Engine {
 
     private func receive(_ command: Command) {
         switch command {
-        case .frame(let at):
+        case .frame(let at, let move):
             if clock != nil && isAnimating {
                 let since = shownAt.map { at - $0 } ?? now() - lastFrame
                 shownAt = at
-                step(min(max(since, 0), 1.0 / 30))
+                step(min(max(since, 0), 1.0 / 30), clock: move)
                 lastFrame = now()
             }
+        case .scanned(let ticket, let scan):
+            scanned(scan, ticket: ticket)
         case .displaysChanged:
             // The display link went with the old displays.
             clock = nil
@@ -376,11 +466,11 @@ final class Engine {
             askAgain = true
         }
         if askAgain { retarget() }
-        var changed = syncFocus()
-        if t - lastRescan >= rescanEvery {
-            changed = rescan() || changed
-            changed = fitNarrowColumns() || changed
-            lastRescan = now()
+        let changed = syncFocus()
+        let retry = !unanswered.isEmpty && t - lastRescan >= retryAfter
+        if retry || t - lastRescan >= rescanEvery {
+            if retry { retryAfter = min(retryAfter * 2, rescanEvery) }
+            requestScan()
         }
         if changed {
             retarget()
@@ -427,20 +517,33 @@ final class Engine {
         timer.schedule(deadline: .now() + wait, leeway: .milliseconds(animating ? 1 : 10))
     }
 
-    private func step(_ dt: Double) {
+    /// Move everything on by `dt`. `clock` is the moment this step was meant
+    /// for, if the display is timing the frames.
+    private func step(_ dt: Double, clock: Double? = nil) {
         let t = now()
+        if swipeOK == true { swipeStep(dt, at: clock ?? t) }
+        let focused = monitors[active].strip.focusedWindow
+        var moves: [pid_t: [Mover.Move]] = [:]
         for id in anims.keys where !dragging.contains(id) {
-            anims[id]!.x.step(dt)
+            if swipeOK != true || !swipeWindows.contains(id) { anims[id]!.x.step(dt) }
             anims[id]!.y.step(dt)
             let a = anims[id]!
             let p = CGPoint(x: a.x.value.rounded(), y: a.y.value.rounded())
             if p != a.applied {
-                if let win = windows[id] { mover.setPosition(win, p.x, p.y) }
+                if let win = windows[id] {
+                    moves[win.pid, default: []].append((win, p.x, p.y))
+                }
                 anims[id]!.applied = p
                 anims[id]!.lastSet = t
                 anims[id]!.verified = false
             }
         }
+        // Submit one complete frame per app, starting with the focused app.
+        // A busy app can skip a frame without splitting its windows across frames.
+        if let focused, let pid = windows[focused]?.pid, let batch = moves.removeValue(forKey: pid) {
+            mover.setPositions(batch, for: pid)
+        }
+        for (pid, batch) in moves { mover.setPositions(batch, for: pid) }
     }
 
     // MARK: - Displays
@@ -532,11 +635,11 @@ final class Engine {
 
     /// The monitor a window joins when it's first seen: the one it was saved
     /// on, if that's connected, or else the one it's on now.
-    private func homeMonitor(_ w: Window, saved index: Int?) -> Int {
+    private func homeMonitor(_ w: WindowInfo?, saved index: Int?) -> Int {
         if let si = index, let i = monitors.firstIndex(where: { $0.display.id == saved.columns[si].display }) {
             return i
         }
-        let p = w.position ?? .zero, s = w.size ?? .zero
+        let p = w?.position ?? .zero, s = w?.size ?? .zero
         return monitorAt(p.x + s.width / 2, p.y + s.height / 2)
     }
 
@@ -550,13 +653,67 @@ final class Engine {
 
     // MARK: - Windows
 
-    /// Pick up new windows and forget closed ones. On the first scan windows
-    /// keep their current left-to-right order so the layout feels familiar.
+    /// Scan in the background and adopt the result when it comes back, so a
+    /// slow app never holds up the animation.
+    private func requestScan() {
+        if scanning {
+            scanAgain = true
+            return
+        }
+        scanning = true
+        scanAgain = false
+        lastRescan = now()
+        scanTicket += 1
+        let ticket = scanTicket
+        scanner.scan(windows) { Engine.shared?.send(.scanned(ticket, $0)) }
+    }
+
+    /// A background scan is back.
+    private func scanned(_ scan: Scan, ticket: Int) {
+        scanning = false
+        // Managed windows or displays changed since it was asked for.
+        let stale = ticket != scanTicket
+        if paused || suspended {
+            scanAgain = false
+            followUps = []
+            return
+        }
+        if stale || scanAgain { requestScan() }
+        if stale { return }
+        var changed = adopt(scan)
+        if changed {
+            followUps = []
+            syncFocus()
+        } else if !scanning, !followUps.isEmpty {
+            queue.asyncAfter(deadline: .now() + followUps.removeFirst()) { [self] in
+                if !paused && !suspended { requestScan() }
+            }
+        }
+        // Slow apps get a second or two to catch up between checks, so scans
+        // that follow each other quickly don't count.
+        if !isAnimating && !AX.mouseDown && scan.at - narrowChecked >= rescanEvery * 0.9 {
+            narrowChecked = scan.at
+            changed = fitNarrowColumns(scan) || changed
+        }
+        if changed { retarget() }
+    }
+
+    /// Scan and adopt the result before returning. Only for the few moments
+    /// that can't go on without it, such as starting or floating a window.
     @discardableResult
     private func rescan() -> Bool {
+        scanTicket += 1
+        lastRescan = now()
+        return adopt(Scanner.read(windows))
+    }
+
+    /// Pick up new windows and forget closed ones. On the first scan windows
+    /// keep their current left-to-right order so the layout feels familiar.
+    private func adopt(_ scan: Scan) -> Bool {
         let known = Set(windows.keys)
-        let knownPIDs = windows.values.map(\.pid)
-        let listing = AX.listWindows(known: known, knownPIDs: knownPIDs)
+        let listing = scan.listing
+        unanswered = Set(listing.unanswered)
+        if unanswered.isEmpty { retryAfter = rescanRetry }
         var found = listing.windows
         // An app that timed out still has the windows it had a moment ago.
         for w in windows.values where listing.unanswered.contains(w.pid) && !found.contains(where: { $0.id == w.id }) {
@@ -578,11 +735,11 @@ final class Engine {
         }
 
         for w in found where appNames[w.id] == nil {
-            appNames[w.id] = AX.appName(w.pid) ?? ""
+            appNames[w.id] = scan.info[w.id]?.appName ?? ""
         }
         found = found.filter { w in
             !floating.contains(w.id) && !floatApps.contains(appNames[w.id] ?? "")
-                && (known.contains(w.id) || w.isResizable)
+                && (known.contains(w.id) || scan.info[w.id]?.resizable == true)
         }
         // Each window takes its saved entry once. Matched all at once, so
         // windows that share a title don't all take the same entry, and
@@ -591,7 +748,7 @@ final class Engine {
         let foundIDs = Set(found.map(\.id))
         savedSlots = savedSlots.filter { foundIDs.contains($0.key) }
         let unmatched = found.filter { savedSlots[$0.id] == nil }
-        let matched = saved.match(unmatched.map { LayoutKey(id: $0.id, app: appNames[$0.id] ?? "", title: $0.title ?? "") },
+        let matched = saved.match(unmatched.map { LayoutKey(id: $0.id, app: appNames[$0.id] ?? "", title: scan.info[$0.id]?.title ?? titles[$0.id] ?? "") },
                                   taken: Set(savedSlots.values))
         for (w, si) in zip(unmatched, matched) {
             if let si { savedSlots[w.id] = si }
@@ -600,12 +757,12 @@ final class Engine {
         // follow in their current left-to-right order.
         let keyed = found.map { w -> Found in
             let index = anims[w.id] == nil ? savedSlots[w.id] : nil
-            return Found(order: index ?? .max, x: Double(w.position?.x ?? 0), saved: index, window: w)
+            return Found(order: index ?? .max, x: Double(scan.info[w.id]?.position?.x ?? 0), saved: index, window: w)
         }.sorted { ($0.order, $0.x) < ($1.order, $1.x) }
 
         // Which monitor each window belongs to. New windows that would land on
         // an away monitor wait until it's back.
-        let homes = keyed.map { monitorOf($0.window.id) ?? homeMonitor($0.window, saved: $0.saved) }
+        let homes = keyed.map { monitorOf($0.window.id) ?? homeMonitor(scan.info[$0.window.id], saved: $0.saved) }
         let firstScan = !scanned
         scanned = true
         var changed = false
@@ -630,7 +787,8 @@ final class Engine {
         let kept = keyed.map(\.window).filter { awayIDs.contains($0.id) || monitorOf($0.id) != nil }
         if !firstScan {
             for w in kept where newIDs.contains(w.id) {
-                if AX.isFrontmost(w.pid) && AX.focusedWindow(of: w.pid) == w.id {
+                // Unless the user has moved focus elsewhere since the scan.
+                if scan.info[w.id]?.hasFocus == true && !focusInFlight {
                     focusID(w.id)
                 }
             }
@@ -646,10 +804,14 @@ final class Engine {
         }
         dragging = dragging.filter { windows[$0] != nil }
         mover.retain(pids: Set(windows.values.map(\.pid)))
-        for (id, w) in windows where anims[id] == nil {
-            anims[id] = Anim(at: w.position ?? .zero, size: w.size ?? .zero)
+        for id in windows.keys where anims[id] == nil {
+            anims[id] = Anim(at: scan.info[id]?.position ?? .zero, size: scan.info[id]?.size ?? .zero)
         }
-        refreshTitles()
+        let ids = Set(monitors.flatMap(\.windowIDs))
+        titles = titles.filter { ids.contains($0.key) }
+        for id in ids {
+            if let title = scan.info[id]?.title { titles[id] = title }
+        }
         return changed
     }
 
@@ -737,15 +899,6 @@ final class Engine {
         return swapped
     }
 
-    /// Look up the titles shown in tab bars.
-    private func refreshTitles() {
-        let ids = Set(monitors.flatMap(\.windowIDs))
-        titles = titles.filter { ids.contains($0.key) }
-        for id in ids {
-            if let title = windows[id]?.title { titles[id] = title }
-        }
-    }
-
     // MARK: - Saving
 
     private func signature() -> [SignatureEntry] {
@@ -767,9 +920,9 @@ final class Engine {
         for m in monitors {
             for c in m.strip.allColumns {
                 for (row, (id, weight)) in zip(c.windows, c.weights).enumerated() {
-                    guard let w = windows[id] else { continue }
+                    guard windows[id] != nil else { continue }
                     columns.append(SavedColumn(
-                        id: id, app: appNames[id] ?? "", title: w.title ?? "", width: c.width,
+                        id: id, app: appNames[id] ?? "", title: titles[id] ?? "", width: c.width,
                         restoreWidth: c.restoreWidth, stacked: row > 0, weight: weight, tabbed: c.tabbed,
                         autoTabbed: false, display: m.display.id, height: c.height,
                         ownWidth: c.windows.count > 1 ? c.widths[row] : nil))
@@ -796,7 +949,9 @@ final class Engine {
         guard let mi = monitorOf(id) else { return false }
         let switched = mi != active
         active = mi
-        return monitors[mi].strip.focus(id) || switched
+        let moved = monitors[mi].strip.focus(id) || switched
+        if moved { focusTicket += 1 }
+        return moved
     }
 
     /// Focus the strip on `id`, falling back to asking macOS which window has focus.
@@ -814,11 +969,14 @@ final class Engine {
         return syncFocus()
     }
 
-    /// Adopt whatever window the user focused by other means (mouse click, Cmd-Tab).
+    /// Adopt whatever window the user focused by other means (mouse click,
+    /// Cmd-Tab). If macOS doesn't say in time, the answer is adopted when it
+    /// comes, unless focus has moved by then.
     @discardableResult
     private func syncFocus() -> Bool {
         if focusInFlight { return false }
-        return AX.focusedWindowID().map(focusID) ?? false
+        let ticket = focusTicket
+        return focusReader.read(within: focusWait) { Engine.shared?.send(.focusRead(ticket, $0)) }.map(focusID) ?? false
     }
 
     /// A focus we asked for hasn't landed yet. Given up on after a while,
@@ -833,6 +991,7 @@ final class Engine {
         guard let win = windows[id] else { return }
         focuser.focus(win, pins: pinnedWindows(above: id))
         focusing = (id, now())
+        focusTicket += 1
     }
 
     private func focusCurrent() {
@@ -881,9 +1040,12 @@ final class Engine {
         requestSizes(mi)
         if !swiping { monitors[mi].strip.ensureFocusedVisible(vp.w) }
 
+        // The layout changed under the fingers: carry on from here.
+        if swiping { return joinSwipe() }
+
         for (id, frame) in frames(mi) where anims[id] != nil {
             // With Reduce Motion on, only the fingers move windows smoothly.
-            if reduceMotion && !swiping {
+            if reduceMotion {
                 anims[id]!.jump(to: CGPoint(x: frame.x, y: frame.y))
             } else {
                 anims[id]!.aim(frame.x, frame.y, stiffness: layoutStiffness)
@@ -952,14 +1114,16 @@ final class Engine {
     /// no gap is left beside it. Apps that are only slow to resize catch up
     /// within a second or two, so a column shrinks only once its window has
     /// stayed at the same narrower width for two checks in a row.
-    private func fitNarrowColumns() -> Bool {
+    private func fitNarrowColumns(_ scan: Scan) -> Bool {
         var seen: [WID: Double] = [:]
         var changed = false
         for mi in monitors.indices where !monitors[mi].away {
             for col in monitors[mi].strip.allColumns where col.windows.count == 1 {
                 let id = col.windows[0]
-                let settling = anims[id].map { $0.resizeAgain || $0.resizing != nil || $0.needsFrame } ?? true
-                guard !settling, !dragging.contains(id), let size = windows[id]?.size,
+                let settling = anims[id].map {
+                    $0.resizeAgain || $0.resizing != nil || $0.needsFrame || $0.lastSet >= scan.at
+                } ?? true
+                guard !settling, !dragging.contains(id), let size = scan.info[id]?.size,
                       size.width < col.width - 1 else { continue }
                 if let w = tooNarrow[id], abs(w - size.width) < 1 {
                     Log.info("window \(id) won't go wider than \(Int(size.width)); fitting its column to it")
@@ -1008,14 +1172,57 @@ final class Engine {
 
     // MARK: - Swipes
 
-    /// Chase the fingers with a stiff spring: close enough to feel attached,
-    /// soft enough to smooth over uneven trackpad samples and window moves.
-    private func swipe(_ dx: Double) {
+    /// The fingers moved: note where that puts the strip. The windows follow
+    /// on the next frame, in `swipeStep`.
+    private func swipe(_ dx: Double, at t: Double, arrived: Double) {
         let vp = monitors[swipeMonitor].viewport
         // Natural direction: fingers moving left drag the strip left.
         monitors[swipeMonitor].strip.scrollBy(-dx * swipeSpeed * vp.w, vp.w)
-        for (id, frame) in frames(swipeMonitor) where anims[id] != nil {
-            anims[id]!.aim(frame.x, frame.y, stiffness: followStiffness)
+        swipePath.add(monitors[swipeMonitor].strip.scroll, at: t, arrived: arrived)
+        swipeReported = now()
+        swipeStats.report(at: t)
+    }
+
+    /// A swipe begins: windows still on their way somewhere join the strip
+    /// from where they are.
+    private func beginSwipe() {
+        swipePath = SwipePath()
+        swipeStats = SwipeStats()
+        swipeReported = now()
+        joinSwipe()
+    }
+
+    /// Take the gap between each window and its place in the strip as
+    /// something to make up along the way, not in one leap.
+    private func joinSwipe() {
+        let placed = swipeFrames()
+        swipeWindows = Set(placed.map(\.0))
+        for (id, frame) in placed where anims[id] != nil { anims[id]!.swipeLag = anims[id]!.x.value - frame.x }
+    }
+
+    /// The scroll shown last during this swipe, and every window's frame there.
+    private func swipeFrames() -> [(WID, Rect)] {
+        let m = monitors[swipeMonitor]
+        var strip = m.strip
+        strip.scroll = swipeShown
+        return strip.frames(m.viewport) { [anims] in anims[$0]?.minHeight ?? 0 }
+    }
+
+    /// Put the strip where the fingers were just before this frame.
+    private func swipeStep(_ dt: Double, at t: Double) {
+        guard dt > 0, let scroll = swipePath.position(at: t - SwipePath.delay) else { return }
+        swipeStats.frame(at: now())
+        swipeShown = scroll
+        for (id, frame) in swipeFrames() where swipeWindows.contains(id) && !dragging.contains(id) {
+            guard var a = anims[id] else { continue }
+            a.swipeLag *= exp(-dt / swipeCatchUp)
+            let x = frame.x + a.swipeLag
+            // Its speed carries over to the spring when the fingers let go.
+            a.x.velocity = 0.5 * a.x.velocity + 0.5 * (x - a.x.value) / dt
+            a.x.value = x
+            a.x.target = x
+            a.y.target = frame.y
+            anims[id] = a
         }
     }
 
@@ -1050,6 +1257,15 @@ final class Engine {
         // Our own animation is still moving it, or its last moves are still
         // being applied and reported back.
         if a.needsFrame || a.resizing != nil || now() - a.lastSet < ownMoveGrace { return }
+        // The window server never keeps us waiting. Only ask the app when it
+        // disagrees: during Mission Control it reports shrunken frames.
+        if let f = AX.serverFrame(id), abs(f.minX - a.applied.x) <= 2, abs(f.minY - a.applied.y) <= 2,
+           abs(f.width - a.appliedSize.width) <= 2, abs(f.height - a.appliedSize.height) <= 2 { return }
+        // Its app isn't answering: look once it does, rather than wait for it here.
+        if unanswered.contains(win.pid) {
+            anims[id]!.verified = false
+            return
+        }
         guard let p = win.position, let s = win.size else { return }
         let moved = abs(p.x - a.applied.x) > 2 || abs(p.y - a.applied.y) > 2
         let resized = abs(s.width - a.appliedSize.width) > 2 || abs(s.height - a.appliedSize.height) > 2
@@ -1304,7 +1520,7 @@ final class Engine {
             break
         case _ where paused || suspended:
             return
-        case .swipe(let dx):
+        case .swipe(let dx, let at, let arrived):
             // Swipes in a full-screen app or on another Space aren't ours.
             if swipeOK == nil {
                 let p = AX.mouseLocation
@@ -1312,6 +1528,10 @@ final class Engine {
                 swipeOK = onScreen(swipeMonitor)
                 swipeStartScroll = monitors[swipeMonitor].strip.scroll
                 swipeChecked = now()
+                if swipeOK == true {
+                    swipeShown = swipeStartScroll
+                    beginSwipe()
+                }
             }
             if swipeOK == true {
                 showStripIndicator(swipeMonitor)
@@ -1324,7 +1544,7 @@ final class Engine {
                 if check && !onScreen(swipeMonitor) {
                     abortSwipe()
                 } else {
-                    swipe(dx)
+                    swipe(dx, at: at, arrived: arrived)
                 }
             }
             return
@@ -1332,6 +1552,7 @@ final class Engine {
             let ok = swipeOK
             swipeOK = nil
             if ok == true {
+                swipeStats.log()
                 if onScreen(swipeMonitor) {
                     swipeEnd(v)
                 } else {
@@ -1350,7 +1571,7 @@ final class Engine {
             // scrolling isn't a drag. Drag events still queued after the mouse
             // was released don't count.
             if let win = windows[id], !dragging.contains(id), AX.mouseDown, !Overlays.indicatorCovers(AX.mouseLocation),
-               grabbedByTitleBar(win) || (AX.focusedWindowID() == id && pointerOn(win)) {
+               grabbedByTitleBar(win) || (focusReader.read(within: focusWait) == id && pointerOn(win)) {
                 dragging.insert(id)
             }
             if dragging.contains(id) { showDropHint() }
@@ -1360,10 +1581,11 @@ final class Engine {
         case .resized(let id, let want, let got):
             return resized(id, want: want, got: got)
         case .windowsChanged:
-            if rescan() {
-                syncFocus()
-                retarget()
-            }
+            followUps = openingRechecks
+            requestScan()
+            return
+        case .focusRead(let ticket, let id):
+            if ticket == focusTicket, !focusInFlight, !AX.mouseDown, focusID(id) { retarget() }
             return
         case .focusChanged(let id):
             if AX.mouseDown {
@@ -1455,7 +1677,6 @@ final class Engine {
         case .pinRight: monitors[active].strip.togglePin(RIGHT)
         case .toggleTabbed:
             monitors[active].strip.toggleTabbed()
-            refreshTitles()
             // Bring the active tab to the front of the pile.
             moved = true
         default:
@@ -1543,7 +1764,6 @@ final class Engine {
             monitors[mi].strip.restore(a, exists: inStrip, isNew: { !known.contains($0) })
             monitors[mi].clampWidths()
         }
-        refreshTitles()
         return true
     }
 
@@ -1644,7 +1864,7 @@ final class Engine {
     }
 
     private func toggleFloat() {
-        guard let id = AX.focusedWindowID() else { return }
+        guard let id = focusReader.read(within: focusWait) ?? monitors[active].strip.focusedWindow else { return }
         if floating.remove(id) != nil {
             // Rejoins the strip right of the focused column.
             rescan()
