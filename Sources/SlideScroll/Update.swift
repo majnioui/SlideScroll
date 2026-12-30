@@ -2,7 +2,7 @@ import CryptoKit
 import Foundation
 import Security
 
-/// Updates from GitHub Releases, the same way `site/install.sh` installs:
+/// Updates from GitHub Releases, the same way the install script does:
 /// find the latest release, download its zip, check it against the release's
 /// SHA256SUMS and unpack it beside the running app. The checksums come from
 /// the same place as the zip, so they only catch a broken download; what

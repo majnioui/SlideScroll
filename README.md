@@ -87,7 +87,7 @@ checking GitHub for updates, which Settings can turn off.
 
 Paste this into Terminal. It downloads the latest release, checks it against
 the release's checksums, puts SlideScroll in Applications and opens it; run it
-again to update. It's [`site/install.sh`](site/install.sh) if you'd like to read it first.
+again to update. It's [`install.sh`](https://moel.dev/slidescroll/install.sh) if you'd like to read it first.
 
 ```sh
 curl -fsSL https://moel.dev/slidescroll/install.sh | sh
